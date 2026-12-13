@@ -3,10 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
-    <title>Quản lý Nhân lực, Thi công & Defect Công trình</title>
-    <script>
+    <title>Quản lý Nhân lực & Thi công Công trình</title>
+    <!-- v16: bootstrap nhẹ, tải theo tab, không reload Sheets sau mỗi lần lưu -->
+    
+
+
+<script>
         // CƠ CHẾ TỰ ĐỘNG CẬP NHẬT KHI CÓ CODE MỚI
-        const APP_VERSION = "2026.12.13-v27-layout-zoom-fullscreen-defect";  
+        const APP_VERSION = "2026.12.13-v18-merged-defect";  
         if (localStorage.getItem('app_version') !== APP_VERSION) {
             localStorage.setItem('app_version', APP_VERSION);
             window.location.reload(true);
@@ -82,8 +86,6 @@
             display: flex;
             align-items: center;
             justify-content: flex-end;
-            gap: 10px;
-            flex-wrap: wrap;
         }
         .theme-toggle {
             border: 1px solid var(--border-color);
@@ -94,6 +96,11 @@
             font-weight: 700;
             cursor: pointer;
             transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+        body.light-theme .theme-toggle {
+            background: var(--card-bg);
+            color: var(--text-main);
+            border-color: var(--border-color);
         }
         
         .main-tabs {
@@ -178,7 +185,6 @@
             grid-column: 1 / -1;
             display: flex;
             justify-content: flex-end;
-            gap: 10px;
         }
         .ok-btn {
             background-color: #3b82f6;
@@ -212,7 +218,7 @@
             background-color: #ef4444;
             color: white;
             border: none;
-            padding: 4px 10px;
+            padding: 2px 10px;
             line-height: 1.3;
             border-radius: 4px;
             cursor: pointer;
@@ -245,14 +251,11 @@
             font-size: calc(16px * var(--fs-scale, 1));
             font-weight: bold;
             color: var(--text-main);
-            flex-wrap: wrap;
-            gap: 12px;
         }
         .summary-left {
             display: flex;
             align-items: center;
             gap: 15px;
-            flex-wrap: wrap;
         }
 
         /* Dashboard Styles */
@@ -281,14 +284,14 @@
             gap: 15px;
         }
         .dash-sub-card {
-            background-color: var(--card-soft);
+            background-color: #0b131a;
             border: 1px solid var(--border-color);
             padding: 15px;
             border-radius: 6px;
         }
         .dash-sub-card h4 {
             margin: 0 0 8px 0;
-            color: var(--text-strong);
+            color: white;
             font-size: calc(15px * var(--fs-scale, 1));
         }
         .dash-sub-card p {
@@ -315,11 +318,12 @@
             font-size: calc(14px * var(--fs-scale, 1));
         }
         th, td {
-            padding: 8px 12px;
-            line-height: 1.35;
+            padding: 5px 12px;
+            line-height: 1.3;
             vertical-align: middle;
             border-bottom: 1px solid var(--border-color);
         }
+        th { padding-top: 8px; padding-bottom: 8px; }
         th {
             background-color: var(--card-soft);
             color: var(--text-main);
@@ -370,9 +374,9 @@
         .form-phat-sinh-container .form-control {
             width: 100%;
             box-sizing: border-box;
-            background: var(--field-bg);
+            background: #0b131a;
             border: 1px solid var(--border-color);
-            color: var(--field-text);
+            color: white;
             padding: 10px 11px;
             border-radius: 6px;
             font: inherit;
@@ -400,16 +404,19 @@
             cursor: pointer;
             font-weight: 700;
             font-size: calc(14px * var(--fs-scale, 1));
-            margin-top: 12px;
+        }
+        .btn-them-phatsinh:hover,
+        .form-phat-sinh-container .btn-ok:hover {
+            background-color: #2563eb;
         }
         #reportTableBody input,
         #reportTableBody select,
         #phatSinhTableBody input {
             width: 100%;
             box-sizing: border-box;
-            background: var(--field-bg);
+            background: #0b131a;
             border: 1px solid var(--border-color);
-            color: var(--field-text);
+            color: white;
             padding: 6px;
             border-radius: 4px;
         }
@@ -489,7 +496,7 @@
         }
         .handover-summary-card strong {
             display: block;
-            color: var(--text-strong);
+            color: white;
             font-size: calc(24px * var(--fs-scale, 1));
             margin-top: 5px;
         }
@@ -510,9 +517,9 @@
         .handover-status.active { background: #164e63; color: #67e8f9; }
         .handover-status.delayed { background: #7f1d1d; color: #fca5a5; }
         .handover-table select {
-            background: var(--field-bg);
+            background: #0b131a;
             border: 1px solid var(--border-color);
-            color: var(--field-text);
+            color: white;
             padding: 7px;
             border-radius: 4px;
         }
@@ -525,7 +532,6 @@
             background: var(--card-bg);
             border: 1px solid var(--border-color);
             border-radius: 6px;
-            flex-wrap: wrap;
         }
         .handover-user-id-row label {
             color: var(--text-muted);
@@ -537,18 +543,34 @@
             width: 260px;
             max-width: 100%;
             box-sizing: border-box;
-            background: var(--field-bg);
+            background: #0b131a;
             border: 1px solid var(--border-color);
-            color: var(--field-text);
+            color: white;
             padding: 10px 11px;
             border-radius: 6px;
             font: inherit;
         }
+        @media (max-width: 800px) {
+            .handover-summary { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 800px) {
+            .form-phat-sinh-container {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+            .form-phat-sinh-container .btn-ok {
+                width: 100%;
+            }
+        }
 
-        /* ===== Tuỳ chỉnh font chữ / cỡ chữ ===== */
+        /* ===== Tuỳ chỉnh font chữ / cỡ chữ (để chụp màn hình dễ đọc) ===== */
         button, input, select, textarea {
             font-family: inherit;
             font-size: calc(13.3333px * var(--fs-scale, 1));
+        }
+        .header-actions {
+            gap: 10px;
+            flex-wrap: wrap;
         }
         .font-tools {
             display: flex;
@@ -589,8 +611,8 @@
             font-weight: 700;
             color: var(--text-strong);
         }
-
-        /* ================= STYLES CHO TAB DEFECT (GHIM LỖI MẶT BẰNG) ================= */
+    
+/* ================= STYLES CHO TAB DEFECT (GHIM LỖI MẶT BẰNG) ================= */
         .defect-toolbar {
             display: flex;
             gap: 10px;
@@ -1472,115 +1494,8 @@
             }
         }
     
-        /* ===== BỐ CỤC TỐI ƯU NHƯ ẢNH MẪU & HỖ TRỢ ZOOM + FULL MÀN HÌNH DEFECT ===== */
-        html, body {
-            touch-action: manipulation;
-        }
-        .header h1 {
-            letter-spacing: 0.2px;
-        }
-        .main-tabs {
-            display: flex;
-            flex-wrap: nowrap;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            gap: 10px;
-            padding-bottom: 4px;
-            scrollbar-width: none;
-        }
-        .main-tabs::-webkit-scrollbar { display: none; }
-        .main-tab-btn {
-            flex: 0 0 auto;
-            white-space: nowrap;
-        }
-        .tabs {
-            display: flex;
-            flex-wrap: nowrap;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            gap: 8px;
-            padding-bottom: 2px;
-            scrollbar-width: none;
-        }
-        .tabs::-webkit-scrollbar { display: none; }
-        .tab-btn {
-            flex: 0 0 auto;
-            white-space: nowrap;
-        }
-
-        /* Lưới 3 cột trên hàng 1 (Tầng - Hạng mục - Nhà thầu) & 3 cột hàng 2 trên màn hình vừa/nhỏ giống ảnh mẫu */
-        @media (max-width: 900px) {
-            body {
-                padding: 12px;
-            }
-            .header {
-                margin-bottom: 14px;
-                padding-bottom: 10px;
-                gap: 10px;
-            }
-            .header h1 {
-                font-size: calc(18px * var(--fs-scale, 1));
-            }
-            .header p {
-                font-size: calc(12px * var(--fs-scale, 1));
-            }
-            .main-tabs {
-                gap: 8px;
-                margin-bottom: 12px;
-            }
-            .main-tab-btn {
-                padding: 9px 14px;
-                font-size: calc(13px * var(--fs-scale, 1));
-                border-radius: 7px;
-            }
-            .tabs {
-                gap: 8px;
-                margin-bottom: 14px;
-            }
-            .tab-btn {
-                padding: 7px 14px;
-                font-size: calc(12.5px * var(--fs-scale, 1));
-            }
-            #viewNhanLuc .filter-panel {
-                display: grid;
-                grid-template-columns: repeat(3, minmax(115px, 1fr));
-                overflow-x: auto;
-                -webkit-overflow-scrolling: touch;
-                gap: 10px;
-                padding: 14px;
-                margin-bottom: 14px;
-            }
-            #viewNhanLuc .filter-group label {
-                font-size: calc(11px * var(--fs-scale, 1));
-                margin-bottom: 5px;
-                white-space: nowrap;
-            }
-            #viewNhanLuc .filter-group select,
-            #viewNhanLuc .filter-group input {
-                padding: 8px 9px;
-                font-size: calc(12.5px * var(--fs-scale, 1));
-            }
-            #viewNhanLuc .submit-container {
-                grid-column: 1 / -1;
-                justify-content: flex-end;
-                margin-top: 2px;
-            }
-            .summary-box {
-                padding: 12px 14px;
-                margin-bottom: 14px;
-                font-size: calc(13.5px * var(--fs-scale, 1));
-            }
-            .table-container table {
-                min-width: 680px;
-            }
-            th, td {
-                padding: 7px 10px;
-                font-size: calc(12.5px * var(--fs-scale, 1));
-                white-space: nowrap;
-            }
-        }
-
-        /* ===== CHẾ ĐỘ FULL MÀN HÌNH MẶT BẰNG DEFECT ===== */
+        
+/* ===== CHẾ ĐỘ FULL MÀN HÌNH MẶT BẰNG DEFECT ===== */
         .defect-viewport.is-fullscreen {
             position: fixed !important;
             inset: 0 !important;
@@ -1672,6 +1587,7 @@
             top: 58px;
         }
 
+    
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script>
@@ -1684,7 +1600,7 @@
 
 <div class="header">
     <div>
-        <h1>HỆ THỐNG QUẢN LÝ NHÂN LỰC, THI CÔNG & DEFECT</h1>
+        <h1>HỆ THỐNG QUẢN LÝ NHÂN LỰC & THI CÔNG</h1>
         <p>Chọn tháp, tầng, hạng mục, nhà thầu và cập nhật dữ liệu hàng ngày</p>
     </div>
     <div class="header-actions">
@@ -1725,7 +1641,7 @@
         <button class="tab-btn active" onclick="selectTower('Tháp A', 'nhanluc')">Tháp A</button>
         <button class="tab-btn" onclick="selectTower('Tháp B1', 'nhanluc')">Tháp B1</button>
         <button class="tab-btn" onclick="selectTower('Tháp B2', 'nhanluc')">Tháp B2</button>
-        <button class="tab-btn" onclick="selectTower('Khối Đế', 'nhanluc')">Khối Đế</button>
+         <button class="tab-btn" onclick="selectTower('Khối Đế', 'nhanluc')">Khối Đế</button>
     </div>
 
     <div class="filter-panel">
@@ -1871,7 +1787,7 @@
         <div class="form-group">
             <label>HẠNG MỤC</label>
             <select id="psHangMuc" class="form-control">
-                <option value="Lan Can">Lan Can</option>
+                <option value="Lan Can"></option>
                 <option value="Nhôm kính">Nhôm kính</option>
                 <option value="Vách kính phòng tắm">Vách kính phòng tắm</option>
             </select>
@@ -1908,7 +1824,9 @@
 
 <!-- ================= TAB 3: DASHBOARD TỔNG QUAN ================= -->
 <div id="viewDashboard" class="section-view">
-    <div id="dashboardContainer" class="dashboard-container"></div>
+    <div id="dashboardContainer" class="dashboard-container">
+        <!-- Dữ liệu chi tiết theo tháp, nhà thầu, hạng mục -->
+    </div>
 </div>
 
 <!-- ================= TAB 4: TIẾN ĐỘ GIAO NHÀ ================= -->
@@ -2199,28 +2117,88 @@
         return `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
     }
 
+    function isToday(dateStr) {
+        const parts = String(dateStr || '').trim().split(/[\/-]/);
+        if (parts.length === 3 && parts[0].length <= 2) {
+            return `${parts[0].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${parts[2]}` === getTodayString();
+        }
+        return formatDate(dateStr) === getTodayString();
+    }
+
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxpcz_MaZIgoJdrb9zCJ7X9rhuWQ9rXGDmv-vMWvF0piBBqA1YNeVigk0n-50IRCTVj/exec";
 
     const database = {
         "Khối Đế": [
-            { hangMuc: "Lan Can", nhaThau: "BẢN VIỆT", congTac: ["VẬN CHUYỂN VẬT TƯ", "Khoan cấy ty ", "Lắp trụ ", "fill lỗ chân trụ ", "Lắp kính ", "Lắp tay trụ ", "Vệ sinh "] },
-            { hangMuc: "Nhôm kính", nhaThau: "VIỆT ANH", congTac: ["Vận chuyển vật tư", "Lắp đặt khung nhôm", "Bơm vữa khung phụ ", "Lắp đặt kính", "Lắp đặt phụ kiện", "Bắn Silicone", "Vệ sinh"] }
-        ],
+        {
+            hangMuc: "Lan Can", 
+            nhaThau: "BẢN VIỆT", 
+            congTac: ["VẬN CHUYỂN VẬT TƯ", "Khoan cấy ty ", "Lắp trụ ", "fill lỗ chân trụ ", "Lắp kính ", "Lắp tay trụ ", "Vệ sinh "]
+        },
+        {
+            hangMuc: "Nhôm kính", 
+            nhaThau: "VIỆT ANH", 
+            congTac: ["Vận chuyển vật tư", "Lắp đặt khung nhôm", "Bơm vữa khung phụ ", "Lắp đặt kính", "Lắp đặt phụ kiện", "Bắn Silicone", "Vệ sinh"]
+        }
+       ],
+    
         "Tháp A": [
-            { hangMuc: "Lan Can", nhaThau: "BẢN VIỆT", congTac: ["VẬN CHUYỂN VẬT TƯ", "Khoan cấy ty ", "Lắp trụ ", "fill lỗ chân trụ ", "Lắp kính", "Lắp tay trụ ", "Vệ sinh "] },
-            { hangMuc: "Nhôm kính", nhaThau: "VIỆT ANH", congTac: ["Vận chuyển vật tư", "Lắp đặt khung phụ", "Bơm vữa khung phụ", "Lắp khung chính", "gắn Ron","Lắp đặt phụ kiện", "Bắn Silicone", "Vệ sinh"] },
-            { hangMuc: "Vách kính phòng tắm", nhaThau: "NHẬT KHOA", congTac: ["vận chuyển vật tư", "Lắp đặt kính", "Lắp đặt phụ kiện", "Bán Silicone","Vệ sinh"] }
+            {
+                hangMuc: "Lan Can", 
+                nhaThau: "BẢN VIỆT", 
+                congTac: ["VẬN CHUYỂN VẬT TƯ", "Khoan cấy ty ", "Lắp trụ ", "fill lỗ chân trụ ", "Lắp kính", "Lắp tay trụ ", "Vệ sinh "]
+            },
+            {
+                hangMuc: "Nhôm kính", 
+                nhaThau: "VIỆT ANH", 
+                congTac: ["Vận chuyển vật tư", "Lắp đặt khung phụ", "Bơm vữa khung phụ", "Lắp khung chính", "gắn Ron","Lắp đặt phụ kiện", "Bắn Silicone", "Vệ sinh"]
+            },
+            {
+                hangMuc: "Vách kính phòng tắm", 
+                nhaThau: "NHẬT KHOA", 
+                congTac: ["vận chuyển vật tư", "Lắp đặt kính", "Lắp đặt phụ kiện", "Bán Silicone","Vệ sinh"]
+            }
         ],
         "Tháp B1": [
-            { hangMuc: "Lan Can", nhaThau: "BẢN VIỆT", congTac: ["Vận chuyển vật tư", "Khoan cấy ty", "Lắp trụ ", "fill lỗ chân trụ ", "Lắp kính", "Lắp tay trụ ", "Vệ sinh"] },
-            { hangMuc: "Nhôm kính", nhaThau: "THÁI LONG", congTac: ["Vận chuyển vật tư", "Lắp đặt khung phụ", "Bơm vữa khung phụ", "Lắp khung chính", "gắn Ron","Lắp đặt phụ kiện", "Bắn Silicone", "Vệ sinh"] },
-            { hangMuc: "Vách kính phòng tắm", nhaThau: "CAO TRUNG NGHĨA", congTac: ["vận chuyển vật tư", "Lắp đặt kính", "Lắp đặt phụ kiện", "Bán Silicone","Vệ sinh"] }
+            {
+                hangMuc: "Lan Can", 
+                nhaThau: "BẢN VIỆT", 
+                congTac: ["Vận chuyển vật tư", "Khoan cấy ty", "Lắp trụ ", "fill lỗ chân trụ ", "Lắp kính", "Lắp tay trụ ", "Vệ sinh"]
+            },
+            {
+                hangMuc: "Nhôm kính", 
+                nhaThau: "THÁI LONG", 
+                congTac: ["Vận chuyển vật tư", "Lắp đặt khung phụ", "Bơm vữa khung phụ", "Lắp khung chính", "gắn Ron","Lắp đặt phụ kiện", "Bắn Silicone", "Vệ sinh"]
+            },
+            {
+                hangMuc: "Vách kính phòng tắm", 
+                nhaThau: "CAO TRUNG NGHĨA", 
+                congTac: ["vận chuyển vật tư", "Lắp đặt kính", "Lắp đặt phụ kiện", "Bán Silicone","Vệ sinh"]
+            }
         ],
         "Tháp B2": [
-            { hangMuc: "Lan Can", nhaThau: "BẢN VIỆT", congTac: ["Vận chuyển vật tư", "Khoan cấy ty ", "Lắp trụ ", "fill lỗ chân trụ ", "Lắp kính ", "Lắp tay trụ", "Vệ sinh lan can"] },
-            { hangMuc: "Nhôm kính", nhaThau: "HƯNG GIA TUỆ", congTac: ["Vận chuyển vật tư", "Lắp đặt khung phụ", "Bơm vữa khung phụ ", "Lắp khung chính", "gắn Ron","Lắp đặt phụ kiện", "Bắn Silicone", "Vệ sinh"] },
-            { hangMuc: "Vách kính phòng tắm", nhaThau: "CAO TRUNG NGHĨA", congTac: ["vận chuyển vật tư", "Lắp đặt kính", "Lắp đặt phụ kiện", "Bắn Silicone","Vệ sinh"] }
+            {
+                hangMuc: "Lan Can", 
+                nhaThau: "BẢN VIỆT", 
+                congTac: ["Vận chuyển vật tư", "Khoan cấy ty ", "Lắp trụ ", "fill lỗ chân trụ ", "Lắp kính ", "Lắp tay trụ", "Vệ sinh lan can"]
+            },
+            {
+                hangMuc: "Nhôm kính", 
+                nhaThau: "HƯNG GIA TUỆ", 
+                 congTac: ["Vận chuyển vật tư", "Lắp đặt khung phụ", "Bơm vữa khung phụ ", "Lắp khung chính", "gắn Ron","Lắp đặt phụ kiện", "Bắn Silicone", "Vệ sinh"]
+            },
+            {
+                hangMuc: "Vách kính phòng tắm", 
+                nhaThau: "CAO TRUNG NGHĨA", 
+                congTac: ["vận chuyển vật tư", "Lắp đặt kính", "Lắp đặt phụ kiện", "Bắn Silicone","Vệ sinh"]
+            }
         ]
+    };
+
+    const towerConfigs = {
+        "Khối Đế": 8, // Cấu hình danh sách tầng từ 1 đến 8
+        "Tháp A": 14,
+        "Tháp B1": 7,
+        "Tháp B2": 14
     };
 
     const handoverSchedule = [
@@ -2328,14 +2306,34 @@
                 : today >= parseHandoverDate(item.end) ? 'Chậm bàn giao' : 'Chưa bàn giao');
             const ghiChu = sheetRecord?.ghiChu || savedNotes[key] || '';
             return { ...item, key, id: sheetRecord?.id || '', status, ghiChu };
-        });
+        })
     }
+     
+    function updateTangDropdown(towerName) {
+    const tangSelect = document.getElementById('nlSelectTang'); // Kiểm tra đúng ID ô Chọn Tầng của bạn
+    if (!tangSelect) return;
 
+    tangSelect.innerHTML = '';
+
+    // Khối Đế: 8 tầng | Tất cả các tháp khác: 38 tầng
+    const maxTang = (towerName === "Khối Đế") ? 8 : 38; 
+
+    for (let i = 1; i <= maxTang; i++) {
+        const option = document.createElement('option');
+        option.value = `Tầng ${i}`;
+        option.textContent = `Tầng ${i}`;
+        tangSelect.appendChild(option);
+    }
+}
     function updateHandoverStatus(key, status) {
         const userId = getHandoverUserId();
         if (!userId) return;
         let saved = {};
-        try { saved = JSON.parse(localStorage.getItem('handover_statuses') || '{}'); } catch (error) { saved = {}; }
+        try {
+            saved = JSON.parse(localStorage.getItem('handover_statuses') || '{}');
+        } catch (error) {
+            saved = {};
+        }
         saved[key] = status;
         localStorage.setItem('handover_statuses', JSON.stringify(saved));
         const record = handoverSchedule.find(item => `${item.tower}-${item.floor}` === key);
@@ -2350,7 +2348,11 @@
         const userId = getHandoverUserId();
         if (!userId) return;
         let savedNotes = {};
-        try { savedNotes = JSON.parse(localStorage.getItem('handover_notes') || '{}'); } catch (error) { savedNotes = {}; }
+        try {
+            savedNotes = JSON.parse(localStorage.getItem('handover_notes') || '{}');
+        } catch (error) {
+            savedNotes = {};
+        }
         savedNotes[key] = ghiChu;
         localStorage.setItem('handover_notes', JSON.stringify(savedNotes));
         const record = handoverSchedule.find(item => `${item.tower}-${item.floor}` === key);
@@ -2431,6 +2433,7 @@
         }).join('');
     }
 
+
     function setupFontTools() {
         const root = document.documentElement;
         const sel = document.getElementById('fontFamilySelect');
@@ -2487,6 +2490,15 @@
     }
 
     function initForm() {
+        const nlTang = document.getElementById('nlSelectTang');
+        nlTang.innerHTML = "";
+        
+        // Thêm Tầng 1 theo yêu cầu
+        nlTang.innerHTML += `<option value="Tầng 1">Tầng 1</option>`;
+
+        for (let i = 8; i <= 38; i++) {
+            nlTang.innerHTML += `<option value="Tầng ${i}">Tầng ${i}</option>`;
+        }
         setupThemeToggle();
         setupFontTools();
         updateDropdowns('nhanluc');
@@ -2573,7 +2585,7 @@
     }
 
     function makeReportKey(parts) {
-        return parts.map(value => String(value || '').trim().toLowerCase()).join('');
+        return parts.map(value => String(value || '').trim().toLowerCase()).join('\u001f');
     }
 
     function addPhatSinhTask() {
@@ -2581,6 +2593,7 @@
         const tang = document.getElementById('psTang').value;
         const nhaThau = document.getElementById('psNhaThau').value;
         const noiDung = document.getElementById('psCongTac').value.trim();
+        const nhanLuc = document.getElementById('psNhanLuc').value.trim();
         if (!noiDung) {
             alert('Vui lòng nhập nội dung công tác phát sinh!');
             return;
@@ -2644,6 +2657,8 @@
     async function loadDataFromGoogleSheets(force = false) {
         if (bootstrapPromise && !force) return bootstrapPromise;
 
+        // Bootstrap CHỈ tải Nhân lực hôm nay. Tiến độ giao nhà được lazy-load
+        // khi người dùng mở tab đó, tránh chờ dữ liệu không cần thiết lúc mở trang.
         bootstrapPromise = fetch(`${SCRIPT_URL}?action=nhanluc&_=${Date.now()}`, {
             method: 'GET', cache: 'no-store', redirect: 'follow'
         })
@@ -2720,48 +2735,52 @@
     }
 
     function selectTower(towerName, mode) {
-        if(mode === 'nhanluc') {
-            currentTowerNL = towerName;
-            const container = document.getElementById('viewNhanLuc');
-            container.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.classList.remove('active');
-                if(btn.innerText.trim() === towerName) btn.classList.add('active');
-            });
-            updateDropdowns('nhanluc');
-        } else {
-            currentTowerBC = towerName;
-            const container = document.getElementById('viewBaoCao');
-            container.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.classList.remove('active');
-                if(btn.innerText.trim() === towerName) btn.classList.add('active');
-            });
-            syncNhanLucToReport();
-        }
+    if(mode === 'nhanluc') {
+        currentTowerNL = towerName;
+        const container = document.getElementById('viewNhanLuc');
+        container.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if(btn.innerText.trim() === towerName) btn.classList.add('active');
+        });
+        updateDropdowns('nhanluc');
+    } else {
+        currentTowerBC = towerName;
+        const container = document.getElementById('viewBaoCao');
+        container.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if(btn.innerText.trim() === towerName) btn.classList.add('active');
+        });
+        syncNhanLucToReport();
     }
+}
 
-    function updateDropdowns(mode) {
-        if(mode === 'nhanluc') {
-            const tangSelect = document.getElementById('nlSelectTang');
-            if (tangSelect) {
-                tangSelect.innerHTML = '';
-                const minTang = (currentTowerNL === "Khối Đế") ? 1 : 8;
-                const maxTang = (currentTowerNL === "Khối Đế") ? 8 : 38;
-                for (let i = minTang; i <= maxTang; i++) {
-                    const opt = document.createElement('option');
-                    opt.value = `Tầng ${i}`;
-                    opt.textContent = `Tầng ${i}`;
-                    tangSelect.appendChild(opt);
-                }
+function updateDropdowns(mode) {
+    if(mode === 'nhanluc') {
+        // --- BỔ SUNG: Cập nhật danh sách Tầng dựa theo currentTowerNL ---
+        const tangSelect = document.getElementById('nlSelectTang');
+        if (tangSelect) {
+            tangSelect.innerHTML = '';
+            const minTang = (currentTowerNL === "Khối Đế") ? 1 : 8;
+            const maxTang = (currentTowerNL === "Khối Đế") ? 8 : 38;
+
+            for (let i = minTang; i <= maxTang; i++) {
+                const opt = document.createElement('option');
+                opt.value = `Tầng ${i}`;
+                opt.textContent = `Tầng ${i}`;
+                tangSelect.appendChild(opt);
             }
-            const list = database[currentTowerNL] || [];
-            const hmSelect = document.getElementById('nlSelectHangMuc');
-            hmSelect.innerHTML = "";
-            list.forEach(item => {
-                hmSelect.innerHTML += `<option value="${item.hangMuc}">${item.hangMuc}</option>`;
-            });
-            updateSubDropdowns('nhanluc');
         }
+
+        // --- Giữ nguyên logic Hạng mục ---
+        const list = database[currentTowerNL] || [];
+        const hmSelect = document.getElementById('nlSelectHangMuc');
+        hmSelect.innerHTML = "";
+        list.forEach(item => {
+            hmSelect.innerHTML += `<option value="${item.hangMuc}">${item.hangMuc}</option>`;
+        });
+        updateSubDropdowns('nhanluc');
     }
+}
 
     function updateSubDropdowns(mode) {
         if(mode === 'nhanluc') {
@@ -2819,19 +2838,21 @@
         updateDashboardStats();
     }
 
-    function clearAllData(mode) {
-        const tbodyId = mode === 'nhanluc' ? 'nlTableBody' : 'reportTableBody';
-        document.getElementById(tbodyId).innerHTML = "";
-        if(mode === 'nhanluc') updateTotal();
-        updateDashboardStats();
-    }
+   function clearAllData(mode) {
+    const tbodyId = mode === 'nhanluc' ? 'nlTableBody' : 'reportTableBody';
+    document.getElementById(tbodyId).innerHTML = "";
+    if(mode === 'nhanluc') updateTotal();
+    updateDashboardStats();
+}
 
     function updateTotal() {
         const rows = document.querySelectorAll('#nlTableBody tr');
         let sum = 0;
         rows.forEach(row => {
             const cell = row.querySelector('.col-nhanluc');
-            if (cell) sum += parseInt(cell.getAttribute('data-val')) || 0;
+            if (cell) {
+                sum += parseInt(cell.getAttribute('data-val')) || 0;
+            }
         });
         document.getElementById('totalNhanLuc').innerText = sum + " công nhân";
     }
@@ -2878,13 +2899,14 @@
             database[tower].forEach(item => {
                 let nt = item.nhaThau;
                 let hm = item.hangMuc;
+
                 let workers = (nlMap[tower] && nlMap[tower][nt] && nlMap[tower][nt][hm]) ? nlMap[tower][nt][hm] : 0;
 
                 let card = document.createElement('div');
                 card.className = 'dash-sub-card';
                 card.innerHTML = `
                     <h4>${hm}</h4>
-                    <p>Nhà thầu: <span style="font-weight: 600;">${nt}</span></p>
+                    <p>Nhà thầu: <span style="color: white; font-weight: 600;">${nt}</span></p>
                     <p>Công nhân: <span class="highlight">${workers} người</span></p>
                 `;
                 gridDiv.appendChild(card);
@@ -2896,6 +2918,10 @@
                 container.appendChild(towerDiv);
             }
         });
+
+        if(container.children.length === 0) {
+            container.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 30px;">Chưa có dữ liệu thống kê nào được ghi nhận trong ngày hôm nay.</div>`;
+        }
     }
 
     async function sendData(mode) {
@@ -2955,6 +2981,7 @@
             chtVerifiedUserId = data.userId;
             chtEvaluationRows = data.rows || [];
             status.textContent = `✓ ${data.role || 'CHT'}`;
+            status.className = 'cht-verified';
             renderCHTEvaluationTable();
         } catch (error) {
             console.error(error);
@@ -3001,6 +3028,13 @@
             });
             if (!rows.length) throw new Error('Không có công việc để đánh giá.');
             await postJSON({type:'danhgia_cht', userId:chtVerifiedUserId, rows});
+            rows.forEach((saved, index) => {
+                if (chtEvaluationRows[index]) {
+                    chtEvaluationRows[index].nhanLucDanhGia = saved.nhanLucDanhGia;
+                    chtEvaluationRows[index].tienDoDanhGia = saved.tienDoDanhGia;
+                    chtEvaluationRows[index].ghiChuCHT = saved.ghiChuCHT;
+                }
+            });
             alert('Đã lưu đánh giá CHT thành công.');
             renderCHTEvaluationTable();
         } catch (error) {
@@ -4471,6 +4505,7 @@ Nhập số trang cần tải (VD: 1 hoặc 1,3 hoặc all để tải tất c�
         dfApplyRoleUI();
     }
 
+    
     window.onload = initForm;
 </script>
 </body>
