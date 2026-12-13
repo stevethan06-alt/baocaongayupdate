@@ -2,10 +2,11 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Quản lý Nhân lực, Thi công & Defect Công trình</title>
     <script>
         // CƠ CHẾ TỰ ĐỘNG CẬP NHẬT KHI CÓ CODE MỚI
-        const APP_VERSION = "2026.12.13-v22-defect-direct-camera";  
+        const APP_VERSION = "2026.12.13-v24-defect-3-roles-permissions";  
         if (localStorage.getItem('app_version') !== APP_VERSION) {
             localStorage.setItem('app_version', APP_VERSION);
             window.location.reload(true);
@@ -1137,6 +1138,322 @@
             pointer-events: none;
         }
 
+
+        /* ================= MOBILE APP UX CHO TAB DEFECT ================= */
+        .df-mobile-cards {
+            display: none;
+        }
+        .df-fab-add {
+            display: none;
+        }
+        .df-sheet-handle {
+            display: none;
+        }
+        @media (max-width: 820px) {
+            body {
+                padding: 10px 10px 76px 10px;
+            }
+            .header {
+                margin-bottom: 12px;
+                padding-bottom: 10px;
+            }
+            .header h1 {
+                font-size: 17px;
+            }
+            .header p {
+                font-size: 12px;
+            }
+            .font-tools {
+                display: none;
+            }
+            .main-tabs {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                gap: 8px;
+                padding-bottom: 6px;
+                margin-bottom: 12px;
+                scrollbar-width: none;
+            }
+            .main-tabs::-webkit-scrollbar { display: none; }
+            .main-tab-btn {
+                flex: 0 0 auto;
+                padding: 9px 14px;
+                font-size: 13px;
+                border-radius: 999px;
+            }
+
+            /* Auth bar gọn gàng trên mobile */
+            .df-auth-bar {
+                padding: 10px 12px;
+                gap: 8px;
+            }
+            .df-auth-bar input {
+                flex: 1 1 130px;
+                min-height: 40px;
+                font-size: 15px;
+            }
+            .df-auth-bar .ok-btn,
+            .df-auth-bar .defect-btn {
+                min-height: 40px;
+            }
+            .df-sync-status {
+                margin-left: 0;
+                width: 100%;
+                font-size: 11px;
+            }
+
+            /* Toolbar công cụ ghim trượt ngang như thanh tool app */
+            .defect-toolbar {
+                padding: 10px;
+                gap: 8px;
+                margin-bottom: 10px;
+            }
+            #dfDrawingSelect {
+                flex: 1 1 100%;
+                min-height: 42px;
+                font-size: 15px;
+                font-weight: 700;
+            }
+            .df-tool-group {
+                width: 100%;
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                -webkit-overflow-scrolling: touch;
+                padding: 4px;
+                gap: 4px;
+                scrollbar-width: none;
+            }
+            .df-tool-group::-webkit-scrollbar { display: none; }
+            .df-tool-btn {
+                flex: 0 0 auto;
+                min-height: 40px;
+                padding: 8px 12px;
+                font-size: 13px;
+            }
+            .defect-toolbar .defect-btn {
+                min-height: 40px;
+                padding: 8px 12px;
+                font-size: 13px;
+            }
+
+            /* Khung mặt bằng lớn dễ thao tác 2 ngón */
+            .defect-viewport {
+                height: 56vh;
+                min-height: 360px;
+                border-radius: 12px;
+            }
+            .df-zoom-controls {
+                right: 10px;
+                bottom: 44px;
+                gap: 6px;
+            }
+            .df-zoom-controls button {
+                width: 44px;
+                height: 44px;
+                border-radius: 12px;
+                font-size: 20px;
+            }
+            .df-plan-stats {
+                left: 10px;
+                bottom: 10px;
+                gap: 5px;
+                flex-wrap: wrap;
+            }
+            .df-chip {
+                font-size: 11px;
+                padding: 3px 8px;
+            }
+
+            /* Chuyển bảng Defect thành danh sách thẻ Mobile App */
+            #viewDefect .table-container {
+                display: none;
+            }
+            .df-mobile-cards {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .df-card {
+                background: var(--card-bg);
+                border: 1px solid var(--border-color);
+                border-radius: 12px;
+                padding: 12px;
+                display: flex;
+                gap: 12px;
+                align-items: center;
+                box-shadow: var(--shadow-soft);
+                active-scale: 0.99;
+                cursor: pointer;
+            }
+            .df-card:active {
+                background: var(--hover-color);
+            }
+            .df-card-thumb {
+                width: 68px;
+                height: 68px;
+                border-radius: 10px;
+                object-fit: cover;
+                background: var(--card-soft);
+                border: 1px solid var(--border-color);
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: var(--text-muted);
+                font-size: 22px;
+            }
+            .df-card-body {
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+            .df-card-top {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 6px;
+            }
+            .df-card-code {
+                font-weight: 800;
+                font-size: 15px;
+                color: var(--text-strong);
+            }
+            .df-card-desc {
+                font-size: 14px;
+                font-weight: 600;
+                color: var(--text-main);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .df-card-meta {
+                font-size: 12px;
+                color: var(--text-muted);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .df-card-action {
+                padding: 8px 12px;
+                border-radius: 8px;
+                font-size: 12px;
+                font-weight: 700;
+                background: var(--card-soft);
+                border: 1px solid var(--border-color);
+                color: var(--accent-color);
+                flex-shrink: 0;
+            }
+
+            /* Modal biến thành Bottom Sheet vuốt từ dưới lên giống App Native */
+            .df-modal {
+                align-items: flex-end;
+                padding: 0;
+            }
+            .df-sheet {
+                max-width: 100%;
+                width: 100%;
+                max-height: 92vh;
+                border-radius: 20px 20px 0 0;
+                border-bottom: none;
+                animation: dfSlideUp 0.22s ease-out;
+            }
+            @keyframes dfSlideUp {
+                from { transform: translateY(100%); }
+                to { transform: translateY(0); }
+            }
+            .df-sheet-handle {
+                display: block;
+                width: 42px;
+                height: 5px;
+                border-radius: 999px;
+                background: var(--border-color);
+                margin: 8px auto 2px auto;
+                flex-shrink: 0;
+            }
+            .df-sheet-head {
+                padding: 8px 16px 12px 16px;
+            }
+            .df-sheet-body {
+                padding: 12px 16px 20px 16px;
+                gap: 14px;
+            }
+            .df-sheet-body input,
+            .df-sheet-body select,
+            .df-sheet-body textarea {
+                min-height: 44px;
+                font-size: 16px; /* Ngăn iOS tự zoom khi bấm vào ô nhập */
+                border-radius: 10px;
+            }
+            .df-quick-tags button {
+                padding: 8px 13px;
+                font-size: 13px;
+                min-height: 36px;
+            }
+            .df-cam-btn {
+                flex: 1 1 45%;
+                justify-content: center;
+                min-height: 46px;
+                font-size: 14px;
+                border-radius: 10px;
+            }
+            .df-thumbs-row figure {
+                width: 84px;
+                height: 84px;
+            }
+            .df-thumbs-row button {
+                width: 26px;
+                height: 26px;
+                font-size: 13px;
+            }
+            .df-sheet-foot {
+                padding: 12px 16px calc(12px + env(safe-area-inset-bottom)) 16px;
+                background: var(--card-soft);
+                flex-wrap: wrap;
+            }
+            .df-sheet-foot > div {
+                display: flex;
+                gap: 8px;
+            }
+            .df-sheet-foot .defect-btn {
+                min-height: 44px;
+                border-radius: 10px;
+            }
+            #dfSaveBtn {
+                flex: 1 1 auto;
+                justify-content: center;
+                min-height: 46px;
+                font-size: 15px;
+                border-radius: 10px;
+            }
+
+            /* Camera toàn màn hình trên mobile */
+            .df-cam-modal {
+                padding: 0;
+            }
+            .df-cam-box {
+                max-width: 100%;
+                height: 100%;
+                border-radius: 0;
+                justify-content: space-between;
+            }
+            .df-cam-view {
+                flex: 1;
+                aspect-ratio: auto;
+            }
+            .df-cam-foot {
+                padding: 16px 20px calc(20px + env(safe-area-inset-bottom)) 20px;
+            }
+            #dfCamSnapBtn {
+                min-height: 52px;
+                border-radius: 999px;
+                padding: 0 28px !important;
+                font-size: 16px !important;
+            }
+        }
+
         /* Print PDF cho Defect */
         #dfPrintRoot { display: none; }
         @media print {
@@ -1572,11 +1889,13 @@
             <tbody id="dfTableBody"></tbody>
         </table>
     </div>
+    <div id="dfMobileCards" class="df-mobile-cards"></div>
 </div>
 
 <!-- MODAL TẠO / SỬA DEFECT -->
 <div id="dfModal" class="df-modal" hidden>
     <form id="dfForm" class="df-sheet" novalidate>
+        <div class="df-sheet-handle"></div>
         <div class="df-sheet-head">
             <h3 id="dfFormTitle">Lỗi mới</h3>
             <button type="button" id="dfCloseModal" class="defect-btn" style="padding:4px 10px;">✕</button>
@@ -2536,10 +2855,11 @@
     const dfUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     const dfPad = n => String(n).padStart(3, '0');
 
-    // Phân quyền Defect:
-    // - 'viewer': Chưa đăng nhập -> chỉ xem mặt bằng, danh sách và xuất PDF
-    // - 'closer': Người đóng lỗi -> chỉ được mở defect hiện có, up ảnh sau khắc phục, ghi chú phản hồi & chuyển trạng thái đóng lỗi
-    // - 'admin' : Người up mặt bằng / QL -> toàn quyền up/xoá/xoay mặt bằng, ghim/vẽ/sửa/xoá mọi defect
+    // Phân quyền Defect 3 cấp:
+    // - 'viewer'   : Chưa đăng nhập -> chỉ xem mặt bằng, danh sách và xuất PDF
+    // - 'closer'   : Người đóng lỗi -> mở defect hiện có, chụp/up ảnh sau khắc phục, ghi chú phản hồi & chuyển trạng thái đóng lỗi (không được xoá)
+    // - 'inspector': Người up mặt bằng / QC -> up/xoay mặt bằng, ghim/vẽ lỗi mới, sửa mô tả/ảnh trước, nghiệm thu đánh giá đóng/mở lại lỗi (KHÔNG có quyền xoá lỗi & KHÔNG có quyền xoá mặt bằng)
+    // - 'admin'    : Quản trị toàn quyền (Admin All) -> toàn quyền bao gồm cả XOÁ lỗi và XOÁ mặt bằng
     let dfAuth = { userId: '', userName: '', role: 'viewer', scope: 'ALL' };
     let dfState = { drawings: [], defects: [], currentDrawingId: '' };
     const dfView = { s: 1, tx: 0, ty: 0, w: 0, h: 0, fit: 1, key: '' };
@@ -2586,8 +2906,9 @@
         });
     }
 
-    const dfCanManagePlanAndPin = () => dfAuth.role === 'admin';
-    const dfCanCloseDefect = () => dfAuth.role === 'admin' || dfAuth.role === 'closer';
+    const dfIsSuperAdmin = () => dfAuth.role === 'admin';
+    const dfCanManagePlanAndPin = () => dfAuth.role === 'admin' || dfAuth.role === 'inspector';
+    const dfCanCloseDefect = () => dfAuth.role === 'admin' || dfAuth.role === 'inspector' || dfAuth.role === 'closer';
 
     function dfSetSyncStatus(msg, isError = false) {
         const el = document.getElementById('dfSyncStatus');
@@ -2625,15 +2946,18 @@
         const zoomRotateBtn = document.getElementById('dfZoomRotate');
         const toolGroup = document.getElementById('dfToolGroup');
 
-        const isAdmin = dfCanManagePlanAndPin();
+        const isSuperAdmin = dfIsSuperAdmin();
+        const canPin = dfCanManagePlanAndPin();
         const isCloser = dfAuth.role === 'closer';
         const isLoggedIn = dfAuth.role !== 'viewer';
 
         if (badge) {
-            badge.className = 'df-role-badge' + (isAdmin ? ' admin' : isCloser ? ' closer' : '');
+            badge.className = 'df-role-badge' + (canPin ? ' admin' : isCloser ? ' closer' : '');
             const scopeLabel = dfAuth.scope && dfAuth.scope !== 'ALL' ? ` · Phạm vi: ${dfAuth.scope}` : ' · Toàn dự án';
-            if (isAdmin) {
-                badge.textContent = `🛡️ Quản lý Mặt bằng & Ghim lỗi (${dfAuth.userName || dfAuth.userId}${scopeLabel})`;
+            if (isSuperAdmin) {
+                badge.textContent = `👑 Admin Toàn Quyền - Được Xoá (${dfAuth.userName || dfAuth.userId}${scopeLabel})`;
+            } else if (dfAuth.role === 'inspector') {
+                badge.textContent = `🛡️ Quản lý Mặt bằng & Đánh giá Lỗi (${dfAuth.userName || dfAuth.userId}${scopeLabel})`;
             } else if (isCloser) {
                 badge.textContent = `📸 Người Đóng Lỗi - Chỉ Up Ảnh Khắc Phục (${dfAuth.userName || dfAuth.userId}${scopeLabel})`;
             } else {
@@ -2642,11 +2966,11 @@
         }
 
         if (logoutBtn) logoutBtn.hidden = !isLoggedIn;
-        if (uploadLabel) uploadLabel.hidden = !isAdmin;
-        if (delPlanBtn) delPlanBtn.hidden = !isAdmin;
-        if (rotateBtn) rotateBtn.hidden = !isAdmin;
-        if (zoomRotateBtn) zoomRotateBtn.hidden = !isAdmin;
-        if (toolGroup) toolGroup.hidden = !isAdmin;
+        if (uploadLabel) uploadLabel.hidden = !canPin;
+        if (delPlanBtn) delPlanBtn.hidden = !isSuperAdmin;
+        if (rotateBtn) rotateBtn.hidden = !canPin;
+        if (zoomRotateBtn) zoomRotateBtn.hidden = !canPin;
+        if (toolGroup) toolGroup.hidden = !canPin;
 
         if (!isAdmin && dfActiveTool !== 'pan') {
             dfSetTool('pan');
@@ -2674,15 +2998,20 @@
             if (!data.verified || data.status !== 'success') {
                 throw new Error(data.message || 'Mã ID không có quyền truy cập Defect');
             }
-            // Chuẩn hoá role từ Google Sheet (cột quyền Defect: 'admin' / 'quanly' / 'closer' / 'dongloi')
+            // Chuẩn hoá role từ Google Sheet:
+            // - 'admin' / 'admin_all' / 'full' / 'cht': Toàn quyền (bao gồm xoá lỗi & xoá mặt bằng)
+            // - 'inspector' / 'upmatbang' / 'quanly' / 'qc' / 'danhgia': Up mặt bằng, ghim lỗi, đánh giá nghiệm thu (KHÔNG được xoá)
+            // - 'closer' / 'dongloi' / 'close' / 'khacphuc': Chỉ chụp/up ảnh đóng lỗi & phản hồi (KHÔNG được xoá)
             const rawRole = String(data.defectRole || data.role || '').trim().toLowerCase();
             let role = 'viewer';
-            if (['admin', 'quanly', 'manager', 'cht', 'upmatbang', 'full'].includes(rawRole)) {
+            if (['admin', 'adminall', 'admin_all', 'full', 'cht', 'superadmin'].includes(rawRole)) {
                 role = 'admin';
+            } else if (['inspector', 'upmatbang', 'quanly', 'manager', 'qc', 'danhgia', 'kcs'].includes(rawRole)) {
+                role = 'inspector';
             } else if (['closer', 'dongloi', 'nguoicloseloi', 'close', 'khacphuc'].includes(rawRole)) {
                 role = 'closer';
             } else {
-                throw new Error('Tài khoản này chưa được cấu hình quyền Defect (admin hoặc closer) trong sheet user.');
+                throw new Error('Tài khoản này chưa được cấu hình quyền Defect (admin / upmatbang / closer) trong sheet user.');
             }
 
             dfAuth = {
@@ -3051,7 +3380,7 @@ Nhập số trang cần tải (VD: 1 hoặc 1,3 hoặc all để tải tất c�
         document.querySelectorAll('.df-tool-btn').forEach(b => { if (b.dataset.tool !== 'pan') b.disabled = !current || !isAdmin; });
         document.getElementById('dfRotateBtn').disabled = !current || !isAdmin;
         document.getElementById('dfZoomRotate').disabled = !current || !isAdmin;
-        document.getElementById('dfDeleteDrawingBtn').disabled = !current || !isAdmin;
+        document.getElementById('dfDeleteDrawingBtn').disabled = !current || !dfIsSuperAdmin();
 
         if (!current) {
             pinsEl.innerHTML = '';
@@ -3141,10 +3470,17 @@ Nhập số trang cần tải (VD: 1 hoặc 1,3 hoặc all để tải tất c�
             return;
         }
 
+        const cardsEl = document.getElementById('dfMobileCards');
+        if (!items.length) {
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:20px;color:var(--text-muted);">Chưa có lỗi nào được ghi nhận.</td></tr>';
+            if (cardsEl) cardsEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);background:var(--card-bg);border-radius:12px;border:1px solid var(--border-color);">Chưa có lỗi nào được ghi nhận.</div>';
+            return;
+        }
+
         tbody.innerHTML = items.map(d => {
             const dr = dfState.drawings.find(x => x.id === d.drawingId);
             const inScope = dfHasScopeAccess(dr ? dr.name : '', d.area, d.contractor);
-            const btnLabel = !inScope ? '👁️ Xem' : (dfAuth.role === 'admin' ? '✏️ Sửa' : '📸 Đóng lỗi');
+            const btnLabel = !inScope ? '👁️ Xem' : (dfCanManagePlanAndPin() ? '✏️ Sửa / Đánh giá' : '📸 Đóng lỗi');
             const firstImg = (d.photosBefore && d.photosBefore[0]) || (d.photosAfter && d.photosAfter[0]) || '';
             const tLabel = DF_TYPE_LABELS[d.pinType || 'pin'] || '📍 Ghim điểm';
             return `<tr>
@@ -3159,6 +3495,30 @@ Nhập số trang cần tải (VD: 1 hoặc 1,3 hoặc all để tải tất c�
                 <td><button type="button" class="defect-btn" style="padding:4px 10px;" onclick="dfOpenDefect('${escAttr(d.uid)}')">${btnLabel}</button></td>
             </tr>`;
         }).join('');
+
+        if (cardsEl) {
+            cardsEl.innerHTML = items.map(d => {
+                const dr = dfState.drawings.find(x => x.id === d.drawingId);
+                const inScope = dfHasScopeAccess(dr ? dr.name : '', d.area, d.contractor);
+                const btnLabel = !inScope ? 'Xem' : (dfCanManagePlanAndPin() ? 'Đánh giá' : 'Đóng lỗi');
+                const firstImg = (d.photosBefore && d.photosBefore[0]) || (d.photosAfter && d.photosAfter[0]) || '';
+                const thumbHtml = firstImg
+                    ? `<img class="df-card-thumb" src="${firstImg}" alt="">`
+                    : `<div class="df-card-thumb">📍</div>`;
+                return `<div class="df-card" onclick="dfOpenDefect('${escAttr(d.uid)}')">
+                    ${thumbHtml}
+                    <div class="df-card-body">
+                        <div class="df-card-top">
+                            <span class="df-card-code">#${dfPad(d.code)} · ${esc(d.contractor || d.category)}</span>
+                            <span class="df-chip ${DF_STATUS_CLS[d.status] || 's-open'}">${esc(d.status)}</span>
+                        </div>
+                        <div class="df-card-desc">${esc(d.description || 'Chưa có mô tả lỗi')}</div>
+                        <div class="df-card-meta">${esc(dr ? dr.name : '')}${d.area ? ' · ' + esc(d.area) : ''}${d.deadline ? ' · Hạn ' + formatDate(d.deadline) : ''}</div>
+                    </div>
+                    <span class="df-card-action">${btnLabel} ›</span>
+                </div>`;
+            }).join('');
+        }
     }
 
     function dfRenderAll() {
@@ -3212,7 +3572,8 @@ Nhập số trang cần tải (VD: 1 hoặc 1,3 hoặc all để tải tất c�
 
         const dr = dfState.drawings.find(x => x.id === base.drawingId);
         const inScope = dfHasScopeAccess(dr ? dr.name : '', base.area, base.contractor);
-        const isAdmin = dfAuth.role === 'admin' && inScope;
+        const isSuperAdmin = dfAuth.role === 'admin' && inScope;
+        const isAdmin = dfCanManagePlanAndPin() && inScope;
         const isCloser = dfAuth.role === 'closer' && inScope;
         const isViewer = !isAdmin && !isCloser;
 
@@ -3248,7 +3609,7 @@ Nhập số trang cần tải (VD: 1 hoặc 1,3 hoặc all để tải tất c�
         document.getElementById('dfActionsAfter').style.display = (isAdmin || isCloser) ? 'flex' : 'none';
         form.elements.note.disabled = isViewer;
 
-        document.getElementById('dfDeleteBtn').hidden = isNew || !isAdmin;
+        document.getElementById('dfDeleteBtn').hidden = isNew || !isSuperAdmin;
         document.getElementById('dfRepinBtn').hidden = isNew || !isAdmin;
         const saveBtn = document.getElementById('dfSaveBtn');
         saveBtn.hidden = isViewer;
@@ -3353,8 +3714,8 @@ Nhập số trang cần tải (VD: 1 hoặc 1,3 hoặc all để tải tất c�
 
         // Xoá mặt bằng (Chỉ admin)
         document.getElementById('dfDeleteDrawingBtn').addEventListener('click', async () => {
-            if (!dfCanManagePlanAndPin()) {
-                alert('Chỉ người có quyền Quản lý Mặt bằng mới được xoá mặt bằng.');
+            if (!dfIsSuperAdmin()) {
+                alert('Chỉ Admin toàn quyền mới được xoá mặt bằng.');
                 return;
             }
             const current = dfState.drawings.find(d => d.id === dfState.currentDrawingId);
@@ -3428,7 +3789,21 @@ Nhập số trang cần tải (VD: 1 hoặc 1,3 hoặc all để tải tất c�
             const p = localPos(e);
             if (Math.hypot(p.x - gesture.x, p.y - gesture.y) > 6) gesture.moved = true;
 
-            if (pointers.size === 1) {
+            if (pointers.size === 2) {
+                // Pinch-to-zoom 2 ngón tay như ứng dụng bản đồ / PDF trên điện thoại
+                const pts = [...pointers.entries()];
+                const otherEntry = pts.find(([id]) => id !== e.pointerId);
+                if (otherEntry) {
+                    const other = otherEntry[1];
+                    const oldDist = Math.hypot(prev.x - other.x, prev.y - other.y);
+                    const newDist = Math.hypot(p.x - other.x, p.y - other.y);
+                    if (oldDist > 5 && newDist > 5) {
+                        const midX = (p.x + other.x) / 2;
+                        const midY = (p.y + other.y) / 2;
+                        dfZoomAt(newDist / oldDist, midX, midY);
+                    }
+                }
+            } else if (pointers.size === 1) {
                 if (gesture.isDragShape && dfDraftShape) {
                     const pt = toPercent(p);
                     dfDraftShape.x2 = pt.x;
@@ -3554,9 +3929,9 @@ Nhập số trang cần tải (VD: 1 hoặc 1,3 hoặc all để tải tất c�
                 ? '📷 Chụp ảnh lỗi trước xử lý'
                 : '📸 Chụp ảnh sau khắc phục (Đóng lỗi)';
 
-            // Trên thiết bị di động có hỗ trợ camera native hoặc khi không có getUserMedia, ưu tiên mở camera máy
+            // Trên điện thoại/máy tính bảng: mở thẳng camera sau gốc của máy để chụp nhanh và nét nhất
             const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            if (isMobile || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 document.getElementById('dfCapture' + side)?.click();
                 return;
             }
@@ -3631,6 +4006,10 @@ Nhập số trang cần tải (VD: 1 hoặc 1,3 hoặc all để tải tất c�
                     const { dataUrl } = await dfCompressImage(file, 900, 0.68);
                     if (side === 'Before') dfEditing.photosBefore.push(dataUrl);
                     else dfEditing.photosAfter.push(dataUrl);
+                }
+                if (side === 'After' && dfEditing.photosAfter.length > 0) {
+                    const statusSel = document.getElementById('dfForm')?.elements?.status;
+                    if (statusSel && statusSel.value === 'Open') statusSel.value = 'Closed';
                 }
                 dfRenderModalPhotos();
             };
@@ -3713,7 +4092,10 @@ Nhập số trang cần tải (VD: 1 hoặc 1,3 hoặc all để tải tất c�
 
         // Xoá Defect (Chỉ Admin)
         document.getElementById('dfDeleteBtn').addEventListener('click', async () => {
-            if (!dfEditing || dfEditing.isNew || !dfCanManagePlanAndPin()) return;
+            if (!dfEditing || dfEditing.isNew || !dfIsSuperAdmin()) {
+                alert('Chỉ Admin toàn quyền mới được xoá lỗi.');
+                return;
+            }
             const target = dfEditing.base;
             if (!confirm(`Xoá lỗi #${dfPad(target.code)} khỏi hệ thống và Google Sheet?`)) return;
 
