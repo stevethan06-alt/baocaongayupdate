@@ -1814,6 +1814,7 @@
         <select id="dfFloorSelect" aria-label="Chọn tầng" style="font-weight:700;"></select>
         <select id="dfDrawingSelect" aria-label="Chọn mặt bằng"></select>
         <select id="dfPdfPageSelect" aria-label="Trang PDF" style="display:none;"></select>
+        <button type="button" id="dfAssignFloorBtn" class="defect-btn" title="Gán lại tháp / tầng cho mặt bằng đang chọn" hidden>✏️ Gán tầng</button>
         <button type="button" id="dfRotateBtn" class="defect-btn" title="Xoay mặt bằng 90°">↻ Xoay 90°</button>
         <label id="dfUploadPlanLabel" class="defect-btn" style="cursor:pointer;" hidden>
             + Tải mặt bằng (Ảnh / PDF)
@@ -3036,6 +3037,7 @@
     let dfAuth = { userId: '', userName: '', role: 'viewer', scope: 'ALL' };
     let dfState = { drawings: [], defects: [], currentDrawingId: '', currentTower: '', currentFloor: '' };
     let dfPendingPlanFile = null;
+    let dfEditPlanId = '';
     const DF_TOWER_LIST = ['Tháp A', 'Tháp B1', 'Tháp B2', 'Khối Đế'];
     const dfView = { s: 1, tx: 0, ty: 0, w: 0, h: 0, fit: 1, key: '' };
     let dfActiveTool = 'pan';
@@ -3135,7 +3137,7 @@
         if (['all', 'tatca'].includes(dfNormalizeToken(s))) return allFloors;
         const result = new Set();
         s.split(/[,;]+/).forEach(part => {
-            const p = part.trim();
+            const p = part.replace(/t[ầa]ng/gi, '').trim();
             const range = p.match(/(\d+)\s*[-–~]\s*(\d+)/);
             if (range) {
                 const a = Math.min(Number(range[1]), Number(range[2]));
@@ -3160,21 +3162,45 @@
         return list;
     }
 
+    function dfGetDrawingTower(dr) {
+        return dr.tower || dfTowerDisplayFromToken(dfExtractTower(dr.name));
+    }
+
+    // Danh sách tầng mà mặt bằng được gán. Rỗng = chưa gán tầng.
+    function dfGetDrawingFloors(dr) {
+        const tower = dfGetDrawingTower(dr);
+        const listed = (Array.isArray(dr.applicableFloors) ? dr.applicableFloors : [])
+            .map(dfNormalizeFloorLabel).filter(Boolean);
+        if (!dr.isTypical) {
+            const one = dfNormalizeFloorLabel(dr.floor);
+            if (one) return [one];
+            if (listed.length) return listed;
+        } else {
+            if (listed.length) return listed;
+            const parsed = dfParseFloorList(dr.floorsText || '', tower);
+            if (parsed.length) return parsed;
+        }
+        const m = String(dr.name || '').match(/t[ầa]ng\s*(\d+(?:\s*[-–~]\s*(?:t[ầa]ng\s*)?\d+)?)/i);
+        return m ? dfParseFloorList(m[1], tower) : [];
+    }
+
+    // "Tầng 8, Tầng 10-37"
+    function dfFormatFloors(floors) {
+        const nums = floors.map(f => Number(String(f).replace(/\D/g, ''))).filter(Boolean).sort((a, b) => a - b);
+        const parts = [];
+        for (let i = 0; i < nums.length; i++) {
+            let j = i;
+            while (nums[j + 1] === nums[j] + 1) j++;
+            parts.push(j > i ? `Tầng ${nums[i]}-${nums[j]}` : `Tầng ${nums[i]}`);
+            i = j;
+        }
+        return parts.join(', ');
+    }
+
     function dfDrawingMatchesTowerFloor(dr, tower, floor) {
         if (!dr) return false;
-        const drTower = dr.tower || dfTowerDisplayFromToken(dfExtractTower(dr.name));
-        if (tower && drTower && drTower !== tower) return false;
-        if (!floor) return true;
-        if (dr.isTypical) {
-            const floors = Array.isArray(dr.applicableFloors) && dr.applicableFloors.length
-                ? dr.applicableFloors
-                : dfParseFloorList(dr.floorsText || '', drTower || tower);
-            return !floors.length || floors.includes(floor);
-        }
-        if (dr.floor) return dfNormalizeFloorLabel(dr.floor) === floor;
-        const mFloor = String(dr.name || '').match(/t[ầa]ng\s*(\d+)/i);
-        if (mFloor) return `Tầng ${Number(mFloor[1])}` === floor;
-        return true;
+        if (tower && dfGetDrawingTower(dr) !== tower) return false;
+        return !floor || dfGetDrawingFloors(dr).includes(floor);
     }
 
     function dfGetPlanFilteredDefects(drawing) {
@@ -3698,11 +3724,14 @@
 
     function dfGetVisibleDrawings() {
         const allowedTowers = dfGetAllowedTowers();
-        return dfState.drawings.filter(d => {
-            const drTower = d.tower || dfTowerDisplayFromToken(dfExtractTower(d.name));
+        const list = dfState.drawings.filter(d => {
+            const drTower = dfGetDrawingTower(d);
             if (drTower && !allowedTowers.includes(drTower)) return false;
             return dfDrawingMatchesTowerFloor(d, dfState.currentTower, dfState.currentFloor);
         });
+        if (!dfState.currentFloor) return list;
+        const ownTowers = new Set(list.filter(d => !d.isTypical).map(dfGetDrawingTower));
+        return list.filter(d => !d.isTypical || !ownTowers.has(dfGetDrawingTower(d)));
     }
 
     function dfRenderPlan() {
@@ -3712,12 +3741,15 @@
         const current = visibleDrawings.find(d => d.id === dfState.currentDrawingId) || visibleDrawings[0];
         dfState.currentDrawingId = current ? current.id : '';
 
+        const scopeText = [dfState.currentTower, dfState.currentFloor].filter(Boolean).join(' - ');
+        const noPlanText = `Không có mặt bằng${scopeText ? ' cho ' + scopeText : ''}`;
         sel.innerHTML = visibleDrawings.length
             ? visibleDrawings.map(d => {
                 const badge = d.isTypical ? ' [Điển hình]' : '';
-                return `<option value="${escAttr(d.id)}">${esc(d.name + badge)}</option>`;
+                const where = [dfGetDrawingTower(d) || 'Chưa gán tháp', dfFormatFloors(dfGetDrawingFloors(d)) || 'Chưa gán tầng'].join(' · ');
+                return `<option value="${escAttr(d.id)}">${esc(`${d.name}${badge} (${where})`)}</option>`;
             }).join('')
-            : '<option value="">-- Chưa có mặt bằng cho tháp/tầng này --</option>';
+            : `<option value="">-- ${esc(noPlanText)} --</option>`;
         if (current) sel.value = current.id;
 
         const empty = document.getElementById('dfPlanEmpty');
@@ -3727,6 +3759,8 @@
         const statsEl = document.getElementById('dfPlanStats');
 
         empty.hidden = !!current;
+        empty.textContent = noPlanText + '.';
+        document.getElementById('dfAssignFloorBtn').hidden = !current || !dfCanManagePlanAndPin();
         stage.hidden = !current;
         const isAdmin = dfCanManagePlanAndPin();
         document.querySelectorAll('.df-tool-btn').forEach(b => { if (b.dataset.tool !== 'pan') b.disabled = !current || !isAdmin; });
@@ -4142,6 +4176,38 @@
                 }
             }
         });
+        document.getElementById('dfAssignFloorBtn').addEventListener('click', () => {
+            const dr = dfState.drawings.find(d => d.id === dfState.currentDrawingId);
+            if (!dr || !dfCanManagePlanAndPin()) return;
+            dfPendingPlanFile = null;
+            dfEditPlanId = dr.id;
+            const allowedTowers = dfGetAllowedTowers();
+            const twSel = document.getElementById('dfPlanTowerSelect');
+            twSel.innerHTML = allowedTowers.map(t => `<option value="${escAttr(t)}">${esc(t)}</option>`).join('');
+            const tw = dfGetDrawingTower(dr) || dfState.currentTower;
+            twSel.value = allowedTowers.includes(tw) ? tw : allowedTowers[0];
+            dfRefreshPlanUploadFloorOptions();
+
+            const floors = dfGetDrawingFloors(dr);
+            document.getElementById('dfPlanNameInput').value = dr.name;
+            document.getElementById('dfPlanTypeSelect').value = dr.isTypical ? 'typical' : 'single';
+            document.getElementById('dfPlanSingleFloorSelect').value = floors[0] || dfState.currentFloor || '';
+            document.getElementById('dfPlanTypicalFloorsInput').value = '';
+            if (dr.isTypical && floors.length) {
+                document.getElementById('dfPlanFromFloorSelect').value = floors[0];
+                document.getElementById('dfPlanToFloorSelect').value = floors[floors.length - 1];
+                // Dãy có tầng bị ngắt quãng: giữ nguyên bằng cách lấy tầng đầu + danh sách
+                if (dfBuildRangeFloors(floors[0], floors[floors.length - 1]).length !== floors.length) {
+                    document.getElementById('dfPlanToFloorSelect').value = floors[0];
+                    document.getElementById('dfPlanTypicalFloorsInput').value = dfFormatFloors(floors);
+                }
+            }
+            document.getElementById('dfPlanSingleFloorWrap').hidden = !!dr.isTypical;
+            document.getElementById('dfPlanTypicalFloorsWrap').hidden = !dr.isTypical;
+            document.getElementById('dfPlanPdfPagesWrap').hidden = true;
+            document.getElementById('dfConfirmPlanUploadBtn').textContent = 'Lưu tháp / tầng';
+            document.getElementById('dfPlanUploadModal').hidden = false;
+        });
         document.getElementById('dfClosePlanUploadModal').addEventListener('click', () => {
             dfPendingPlanFile = null;
             document.getElementById('dfPlanUploadModal').hidden = true;
@@ -4160,6 +4226,8 @@
                 return;
             }
             dfPendingPlanFile = file;
+            dfEditPlanId = '';
+            document.getElementById('dfConfirmPlanUploadBtn').textContent = 'Lưu & Tải Lên';
             const defaultName = file.name.replace(/\.\w+$/, '');
             const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
             document.getElementById('dfPlanNameInput').value = defaultName;
@@ -4192,7 +4260,7 @@
 
         document.getElementById('dfPlanUploadForm').addEventListener('submit', async e => {
             e.preventDefault();
-            if (!dfPendingPlanFile || !dfCanManagePlanAndPin()) return;
+            if ((!dfPendingPlanFile && !dfEditPlanId) || !dfCanManagePlanAndPin()) return;
 
             const file = dfPendingPlanFile;
             const rawName = document.getElementById('dfPlanNameInput').value.trim();
@@ -4214,15 +4282,41 @@
                 const extraFloors = dfParseFloorList(extraFloorsStr, tower);
                 const mergedSet = new Set([...rangeFloors, ...extraFloors]);
                 applicableFloors = Array.from(mergedSet).sort((a, b) => Number(a.replace(/\D/g, '')) - Number(b.replace(/\D/g, '')));
-                floorsSummaryText = applicableFloors.length
-                    ? `${applicableFloors[0]} - ${applicableFloors[applicableFloors.length - 1]}`
-                    : '';
+                floorsSummaryText = dfFormatFloors(applicableFloors);
             } else if (singleFloor) {
                 applicableFloors = [singleFloor];
             }
 
             if (isTypical && !applicableFloors.length) {
                 alert('Vui lòng chọn khoảng Từ tầng -> Tới tầng cho mặt bằng điển hình.');
+                return;
+            }
+
+            if (!isTypical && !singleFloor) {
+                alert('Vui lòng chọn tầng áp dụng cho mặt bằng.');
+                return;
+            }
+
+            if (dfEditPlanId) {
+                const dr = dfState.drawings.find(d => d.id === dfEditPlanId);
+                dfEditPlanId = '';
+                document.getElementById('dfPlanUploadModal').hidden = true;
+                if (!dr) return;
+                Object.assign(dr, {
+                    name: rawName, tower, floor: isTypical ? '' : singleFloor, isTypical,
+                    applicableFloors, floorsText: floorsSummaryText, updatedAt: getTodayString()
+                });
+                dfState.currentTower = tower;
+                dfState.currentFloor = applicableFloors[0];
+                dfState.currentDrawingId = dr.id;
+                dfView.key = '';
+                dfSaveLocal();
+                dfRenderAll();
+                try {
+                    await dfPushToSheet('upsert_drawing', { drawing: dr });
+                } catch (err) {
+                    alert('Đã gán trên màn hình nhưng đồng bộ Sheet lỗi: ' + err.message);
+                }
                 return;
             }
 
@@ -4763,7 +4857,12 @@
 
         document.getElementById('dfExportPdfBtn').addEventListener('click', () => {
             const current = dfState.drawings.find(d => d.id === dfState.currentDrawingId);
-            const items = current ? dfGetPlanFilteredDefects(current) : dfState.defects;
+            const items = current ? dfGetPlanFilteredDefects(current) : dfState.defects.filter(d => {
+                const dr = dfState.drawings.find(x => x.id === d.drawingId);
+                const tw = d.tower || (dr ? dfGetDrawingTower(dr) : '');
+                return (!dfState.currentTower || tw === dfState.currentTower) &&
+                    (!dfState.currentFloor || dfGetDefectFloor(d, dr) === dfState.currentFloor);
+            });
             const printRoot = document.getElementById('dfPrintRoot');
             const svgMarkup = items.map(d => dfBuildShapeSvg(d, 1.2, false)).join('');
             const pinsMarkup = items.filter(d => d.x !== '' && d.x != null).map(d => {
