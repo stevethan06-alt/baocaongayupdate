@@ -2166,7 +2166,116 @@
         }
         return dateStr;
     }
+    const CONTRACTOR_RULES = {
+  "Nhôm kính": {
+    zones: {
+      "A": ["Việt Anh"],
+      "PODIUM": ["Việt Anh"],
+      "B1": ["Thái Long"],
+      "B2": ["Hưng Gia Tuệ"]
+    },
+    default: ["Việt Anh", "Thái Long", "Hưng Gia Tuệ"]
+  },
+  "Lan can": {
+    zones: {
+      "A": ["Bản Việt"],
+      "PODIUM": ["Bản Việt"],
+      "B1": ["Bản Việt"],
+      "B2": ["Bản Việt"]
+    },
+    default: ["Bản Việt"]
+  },
+  "Vách kính phòng tắm": {
+    zones: {
+      "A": ["Nhật Khoa"],
+      "B1": ["Cao Trung Nghĩa"],
+      "B2": ["Cao Trung Nghĩa"]
+    },
+    default: ["Nhật Khoa", "Cao Trung Nghĩa"]
+  }
+};
 
+function normalizeText(str) {
+  return (str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toUpperCase()
+    .trim();
+}
+
+function detectDefectZone(areaText) {
+  const u = normalizeText(areaText);
+  if (/\bB1\b|THAP\s*B1|MB\s*B1/.test(u)) return "B1";
+  if (/\bB2\b|THAP\s*B2|MB\s*B2/.test(u)) return "B2";
+  if (/KHOI\s*DE|PODIUM/.test(u)) return "PODIUM";
+  const m = u.match(/TANG\s*(\d{1,2})/);
+  if (m && !/\bTHAP\s*[AB]|\b[AB][12]\b/.test(u)) {
+    const floor = parseInt(m[1], 10);
+    if (floor >= 1 && floor <= 8) return "PODIUM";
+  }
+  if (/\bTHAP\s*A\b|\bMB\s*A\b|\bKHU\s*A\b|(?<![A-Z0-9])A(?![A-Z0-9])/.test(u)) return "A";
+  return null;
+}
+
+// Truyền đúng 2 element của modal Lỗi mới vào hàm này
+function syncDefectContractor(categoryEl, areaEl, contractorEl, shouldLock = true) {
+  if (!categoryEl || !contractorEl) return;
+
+  const catText = categoryEl.options?.[categoryEl.selectedIndex]?.text || categoryEl.value || "";
+  const matchedCatKey = Object.keys(CONTRACTOR_RULES).find(
+    (k) => normalizeText(k) === normalizeText(catText) || normalizeText(catText).includes(normalizeText(k))
+  );
+
+  const zone = detectDefectZone(areaEl ? areaEl.value : "");
+  const rule = matchedCatKey ? CONTRACTOR_RULES[matchedCatKey] : null;
+
+  let targetNames = null;
+  if (rule) {
+    if (zone && rule.zones?.[zone]?.length) targetNames = rule.zones[zone];
+    else if (rule.default?.length) targetNames = rule.default;
+  }
+
+  // Nếu dropdown nhà thầu đang có sẵn option từ file gốc thì lọc/khớp trên chính các option đó
+  const existingOptions = Array.from(contractorEl.options).filter((o) => o.value !== "");
+  const matchOption = (targetName) => {
+    const nt = normalizeText(targetName);
+    return existingOptions.find(
+      (o) => normalizeText(o.text) === nt || normalizeText(o.text).includes(nt) || normalizeText(o.value) === nt
+    );
+  };
+
+  if (targetNames && targetNames.length > 0) {
+    const matchedOpts = targetNames.map(matchOption).filter(Boolean);
+
+    if (matchedOpts.length > 0) {
+      // Ẩn/hiện option cho đúng danh sách được phép
+      existingOptions.forEach((opt) => {
+        opt.hidden = !matchedOpts.includes(opt);
+      });
+
+      if (matchedOpts.length === 1) {
+        contractorEl.value = matchedOpts[0].value;
+        contractorEl.disabled = shouldLock;
+        contractorEl.dispatchEvent(new Event("change", { bubbles: true }));
+        return;
+      } else {
+        contractorEl.disabled = false;
+        if (!matchedOpts.some((o) => o.value === contractorEl.value)) {
+          contractorEl.value = "";
+        }
+        return;
+      }
+    }
+  }
+
+  // Không có quy tắc hoặc không khớp option -> mở khóa và hiện tất cả
+  existingOptions.forEach((opt) => {
+    opt.hidden = false;
+  });
+  contractorEl.disabled = false;
+}
     function getTodayString() {
         const today = new Date();
         return `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
