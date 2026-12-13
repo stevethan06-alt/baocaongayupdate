@@ -1644,16 +1644,16 @@
     <div class="form-phat-sinh-container">
         <div class="form-group">
             <label>THÁP</label>
-            <select id="psThap" class="form-control">
+            <select id="psThap" class="form-control" onchange="updatePsTangDropdown(); updatePsNhaThauDropdown();">
                 <option value="Tháp A">Tháp A</option>
                 <option value="Tháp B1">Tháp B1</option>
                 <option value="Tháp B2">Tháp B2</option>
+                <option value="Khối Đế">Khối Đế</option>
             </select>
         </div>
         <div class="form-group">
             <label>TẦNG</label>
             <select id="psTang" class="form-control">
-                <option value="Tầng 1">Tầng 1</option>
                 <option value="Tầng 8">Tầng 8</option>
                 <option value="Tầng 9">Tầng 9</option>
                 <option value="Tầng 10">Tầng 10</option>
@@ -1684,12 +1684,11 @@
                 <option value="Tầng 35">Tầng 35</option>
                 <option value="Tầng 36">Tầng 36</option>
                 <option value="Tầng 37">Tầng 37</option>
-                <option value="Tầng 38">Tầng 38</option>
             </select>
         </div>
         <div class="form-group">
             <label>HẠNG MỤC</label>
-            <select id="psHangMuc" class="form-control">
+            <select id="psHangMuc" class="form-control" onchange="updatePsNhaThauDropdown()">
                 <option value="Lan Can">Lan Can</option>
                 <option value="Nhôm kính">Nhôm kính</option>
                 <option value="Vách kính phòng tắm">Vách kính phòng tắm</option>
@@ -2028,8 +2027,8 @@
                     <input type="text" id="dfPlanTypicalFloorsInput" placeholder="VD: Tầng 8, Tầng 38 (để trống nếu lấy đúng dãy Từ tầng -> Tới tầng)">
                 </label>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
-                    <button type="button" class="defect-btn" style="padding:4px 9px; font-size:12px;" onclick="dfFillTypicalPreset('all_tower')">Tất cả tầng tháp (T8–T38)</button>
-                    <button type="button" class="defect-btn" style="padding:4px 9px; font-size:12px;" onclick="dfFillTypicalPreset('typical_9_37')">Tầng điển hình (T9–T37)</button>
+                    <button type="button" class="defect-btn" style="padding:4px 9px; font-size:12px;" onclick="dfFillTypicalPreset('all_tower')">Tất cả tầng tháp (T8/11–T37)</button>
+                    <button type="button" class="defect-btn" style="padding:4px 9px; font-size:12px;" onclick="dfFillTypicalPreset('typical_9_37')">Tầng điển hình (T9/11–T37)</button>
                     <button type="button" class="defect-btn" style="padding:4px 9px; font-size:12px;" onclick="dfFillTypicalPreset('podium_1_8')">Khối đế (T1–T8)</button>
                 </div>
             </div>
@@ -2275,14 +2274,21 @@
         });
     }
 
+    function getTowerFloorRange(towerName) {
+        if (towerName === 'Khối Đế') return { min: 1, max: 8 };
+        if (towerName === 'Tháp B1') return { min: 11, max: 37 };
+        if (towerName === 'Tháp A' || towerName === 'Tháp B2') return { min: 8, max: 37 };
+        return { min: 8, max: 37 };
+    }
+
     function updateTangDropdown(towerName) {
         const tangSelect = document.getElementById('nlSelectTang');
         if (!tangSelect) return;
 
         tangSelect.innerHTML = '';
-        const maxTang = (towerName === "Khối Đế") ? 8 : 38;
+        const { min: minTang, max: maxTang } = getTowerFloorRange(towerName);
 
-        for (let i = 1; i <= maxTang; i++) {
+        for (let i = minTang; i <= maxTang; i++) {
             const option = document.createElement('option');
             option.value = `Tầng ${i}`;
             option.textContent = `Tầng ${i}`;
@@ -2454,12 +2460,9 @@
     }
 
     function initForm() {
-        const nlTang = document.getElementById('nlSelectTang');
-        nlTang.innerHTML = "";
-        nlTang.innerHTML += `<option value="Tầng 1">Tầng 1</option>`;
-        for (let i = 8; i <= 38; i++) {
-            nlTang.innerHTML += `<option value="Tầng ${i}">Tầng ${i}</option>`;
-        }
+        updateTangDropdown(currentTowerNL);
+        updatePsTangDropdown();
+        updatePsNhaThauDropdown();
         setupThemeToggle();
         setupFontTools();
         updateDropdowns('nhanluc');
@@ -2547,6 +2550,94 @@
 
     function makeReportKey(parts) {
         return parts.map(value => String(value || '').trim().toLowerCase()).join('\u001f');
+    }
+
+
+    const CONTRACTOR_BY_CATEGORY = {
+        "Nhôm kính": {
+            list: ["VIỆT ANH", "THÁI LONG", "HƯNG GIA TUỆ"],
+            byTower: {
+                "Tháp A": "VIỆT ANH",
+                "Tháp B1": "THÁI LONG",
+                "Tháp B2": "HƯNG GIA TUỆ",
+                "Khối Đế": "VIỆT ANH"
+            }
+        },
+        "Lan Can": {
+            list: ["BẢN VIỆT"],
+            byTower: {
+                "Tháp A": "BẢN VIỆT",
+                "Tháp B1": "BẢN VIỆT",
+                "Tháp B2": "BẢN VIỆT",
+                "Khối Đế": "BẢN VIỆT"
+            }
+        },
+        "Vách kính phòng tắm": {
+            list: ["NHẬT KHOA", "CAO TRUNG NGHĨA"],
+            byTower: {
+                "Tháp A": "NHẬT KHOA",
+                "Tháp B1": "CAO TRUNG NGHĨA",
+                "Tháp B2": "CAO TRUNG NGHĨA",
+                "Khối Đế": ""
+            }
+        }
+    };
+
+    function getContractorsForCategory(category) {
+        return CONTRACTOR_BY_CATEGORY[category]?.list || ["BẢN VIỆT", "VIỆT ANH", "NHẬT KHOA", "THÁI LONG", "CAO TRUNG NGHĨA", "HƯNG GIA TUỆ"];
+    }
+
+    function getDefaultContractor(category, tower) {
+        const cfg = CONTRACTOR_BY_CATEGORY[category];
+        if (!cfg) return "";
+        if (tower && cfg.byTower && Object.prototype.hasOwnProperty.call(cfg.byTower, tower)) {
+            return cfg.byTower[tower];
+        }
+        return cfg.list.length === 1 ? cfg.list[0] : "";
+    }
+
+    function updatePsNhaThauDropdown() {
+        const thap = document.getElementById('psThap')?.value || '';
+        const hm = document.getElementById('psHangMuc')?.value || '';
+        const ntSel = document.getElementById('psNhaThau');
+        if (!ntSel) return;
+
+        const list = getContractorsForCategory(hm);
+        ntSel.innerHTML = list.map(nt => `<option value="${escAttr(nt)}">${esc(nt)}</option>`).join('');
+        const defNt = getDefaultContractor(hm, thap);
+        if (defNt && list.includes(defNt)) {
+            ntSel.value = defNt;
+        }
+    }
+
+    function updateDefectContractorDropdown(category, tower, preferredContractor = '') {
+        const form = document.getElementById('dfForm');
+        if (!form || !form.elements.contractor) return;
+        const sel = form.elements.contractor;
+        const list = getContractorsForCategory(category);
+        sel.innerHTML = '<option value="">— Chọn nhà thầu —</option>' +
+            list.map(nt => `<option value="${escAttr(nt)}">${esc(nt)}</option>`).join('');
+
+        if (preferredContractor && list.includes(preferredContractor)) {
+            sel.value = preferredContractor;
+        } else {
+            const defNt = getDefaultContractor(category, tower);
+            sel.value = (defNt && list.includes(defNt)) ? defNt : '';
+        }
+    }
+
+    function updatePsTangDropdown() {
+        const thapSel = document.getElementById('psThap');
+        const tangSel = document.getElementById('psTang');
+        if (!thapSel || !tangSel) return;
+        const { min: minTang, max: maxTang } = getTowerFloorRange(thapSel.value);
+        tangSel.innerHTML = '';
+        for (let i = minTang; i <= maxTang; i++) {
+            const opt = document.createElement('option');
+            opt.value = `Tầng ${i}`;
+            opt.textContent = `Tầng ${i}`;
+            tangSel.appendChild(opt);
+        }
     }
 
     function addPhatSinhTask() {
@@ -2715,19 +2806,7 @@
 
     function updateDropdowns(mode) {
         if(mode === 'nhanluc') {
-            const tangSelect = document.getElementById('nlSelectTang');
-            if (tangSelect) {
-                tangSelect.innerHTML = '';
-                const minTang = (currentTowerNL === "Khối Đế") ? 1 : 8;
-                const maxTang = (currentTowerNL === "Khối Đế") ? 8 : 38;
-
-                for (let i = minTang; i <= maxTang; i++) {
-                    const opt = document.createElement('option');
-                    opt.value = `Tầng ${i}`;
-                    opt.textContent = `Tầng ${i}`;
-                    tangSelect.appendChild(opt);
-                }
-            }
+            updateTangDropdown(currentTowerNL);
 
             const list = database[currentTowerNL] || [];
             const hmSelect = document.getElementById('nlSelectHangMuc');
@@ -3122,10 +3201,8 @@
     }
 
     function dfGetFloorsForTower(tower) {
-        if (tower === 'Khối Đế') {
-            return Array.from({ length: 8 }, (_, i) => `Tầng ${i + 1}`);
-        }
-        return Array.from({ length: 31 }, (_, i) => `Tầng ${i + 8}`);
+        const { min, max } = getTowerFloorRange(tower);
+        return Array.from({ length: max - min + 1 }, (_, i) => `Tầng ${i + min}`);
     }
 
     function dfParseFloorList(inputStr, tower) {
@@ -3235,13 +3312,15 @@
         const toSel = document.getElementById('dfPlanToFloorSelect');
         const inp = document.getElementById('dfPlanTypicalFloorsInput');
         const twSel = document.getElementById('dfPlanTowerSelect');
+        const tw = twSel ? twSel.value : 'Tháp A';
+        const { min: minFl, max: maxFl } = getTowerFloorRange(tw);
         if (preset === 'all_tower') {
-            if (fromSel) fromSel.value = 'Tầng 8';
-            if (toSel) toSel.value = 'Tầng 38';
+            if (fromSel) fromSel.value = `Tầng ${minFl}`;
+            if (toSel) toSel.value = `Tầng ${maxFl}`;
             if (inp) inp.value = '';
         } else if (preset === 'typical_9_37') {
-            if (fromSel) fromSel.value = 'Tầng 9';
-            if (toSel) toSel.value = 'Tầng 37';
+            if (fromSel) fromSel.value = `Tầng ${tw === 'Tháp B1' ? 11 : 9}`;
+            if (toSel) toSel.value = `Tầng ${maxFl}`;
             if (inp) inp.value = '';
         } else if (preset === 'podium_1_8') {
             if (twSel) {
@@ -3994,10 +4073,11 @@
 
         form.elements.status.value = base.status || 'Open';
         form.elements.deadline.value = dfToDisplayDate(base.deadline || '');
-        form.elements.category.value = base.category || 'Nhôm kính';
-        form.elements.contractor.value = base.contractor || '';
         const autoTower = base.tower || dfState.currentTower || (dr && dr.tower) || '';
         const autoFloor = base.floor || dfState.currentFloor || (dr && !dr.isTypical ? dr.floor : '') || '';
+        const initCat = base.category || 'Nhôm kính';
+        form.elements.category.value = initCat;
+        updateDefectContractorDropdown(initCat, autoTower, base.contractor || '');
         const autoPrefix = [autoTower, autoFloor].filter(Boolean).join(' - ');
         form.elements.area.value = base.area || (isNew && autoPrefix ? `${autoPrefix} - ` : '');
         form.elements.description.value = base.description || '';
@@ -4121,6 +4201,9 @@
                 if (tw === 'Khối Đế') {
                     fromSel.value = 'Tầng 1';
                     toSel.value = 'Tầng 8';
+                } else if (tw === 'Tháp B1') {
+                    fromSel.value = 'Tầng 11';
+                    toSel.value = 'Tầng 37';
                 } else {
                     fromSel.value = 'Tầng 9';
                     toSel.value = 'Tầng 37';
@@ -4137,7 +4220,7 @@
                 const fromSel = document.getElementById('dfPlanFromFloorSelect');
                 const toSel = document.getElementById('dfPlanToFloorSelect');
                 if (fromSel && toSel && (!fromSel.value || !toSel.value)) {
-                    fromSel.value = tw === 'Khối Đế' ? 'Tầng 1' : 'Tầng 9';
+                    fromSel.value = tw === 'Khối Đế' ? 'Tầng 1' : (tw === 'Tháp B1' ? 'Tầng 11' : 'Tầng 9');
                     toSel.value = tw === 'Khối Đế' ? 'Tầng 8' : 'Tầng 37';
                 }
             }
@@ -4755,6 +4838,22 @@
             dfEditing = null;
             document.getElementById('dfModal').hidden = true;
         });
+
+        const dfFormEl = document.getElementById('dfForm');
+        if (dfFormEl && dfFormEl.elements.category) {
+            dfFormEl.elements.category.addEventListener('change', () => {
+                const areaTower = dfTowerDisplayFromToken(dfExtractTower(dfFormEl.elements.area.value));
+                const curDr = dfEditing ? dfState.drawings.find(x => x.id === dfEditing.base.drawingId) : null;
+                const tw = areaTower || (dfEditing && dfEditing.base.tower) || dfState.currentTower || (curDr && curDr.tower) || '';
+                updateDefectContractorDropdown(dfFormEl.elements.category.value, tw);
+            });
+            dfFormEl.elements.area.addEventListener('change', () => {
+                const areaTower = dfTowerDisplayFromToken(dfExtractTower(dfFormEl.elements.area.value));
+                if (areaTower) {
+                    updateDefectContractorDropdown(dfFormEl.elements.category.value, areaTower, dfFormEl.elements.contractor.value);
+                }
+            });
+        }
 
         ['dfFilterSearch', 'dfFilterContractor', 'dfFilterStatus'].forEach(id => {
             document.getElementById(id).addEventListener('input', dfRenderList);
