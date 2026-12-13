@@ -6,7 +6,7 @@
     <title>Quản lý Nhân lực, Thi công & Defect Công trình</title>
     <script>
         // CƠ CHẾ TỰ ĐỘNG CẬP NHẬT KHI CÓ CODE MỚI
-        const APP_VERSION = "2026.12.13-v24-defect-3-roles-permissions";  
+        const APP_VERSION = "2026.12.13-v25-defect-mobile-scoped";  
         if (localStorage.getItem('app_version') !== APP_VERSION) {
             localStorage.setItem('app_version', APP_VERSION);
             window.location.reload(true);
@@ -1150,41 +1150,8 @@
             display: none;
         }
         @media (max-width: 820px) {
-            body {
-                padding: 10px 10px 76px 10px;
-            }
-            .header {
-                margin-bottom: 12px;
-                padding-bottom: 10px;
-            }
-            .header h1 {
-                font-size: 17px;
-            }
-            .header p {
-                font-size: 12px;
-            }
-            .font-tools {
-                display: none;
-            }
-            .main-tabs {
-                flex-wrap: nowrap;
-                overflow-x: auto;
-                -webkit-overflow-scrolling: touch;
-                gap: 8px;
-                padding-bottom: 6px;
-                margin-bottom: 12px;
-                scrollbar-width: none;
-            }
-            .main-tabs::-webkit-scrollbar { display: none; }
-            .main-tab-btn {
-                flex: 0 0 auto;
-                padding: 9px 14px;
-                font-size: 13px;
-                border-radius: 999px;
-            }
-
-            /* Auth bar gọn gàng trên mobile */
-            .df-auth-bar {
+            /* Chỉ tối ưu giao diện bên trong tab Defect, giữ nguyên 100% layout chung & các tab khác */
+            #viewDefect .df-auth-bar {
                 padding: 10px 12px;
                 gap: 8px;
             }
@@ -2972,7 +2939,7 @@
         if (zoomRotateBtn) zoomRotateBtn.hidden = !canPin;
         if (toolGroup) toolGroup.hidden = !canPin;
 
-        if (!isAdmin && dfActiveTool !== 'pan') {
+        if (!canPin && dfActiveTool !== 'pan') {
             dfSetTool('pan');
         }
         dfRenderAll();
