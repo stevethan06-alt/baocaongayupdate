@@ -3359,7 +3359,14 @@
         });
     }
 
-    const dfIsSuperAdmin = () => dfAuth.role === 'admin';
+    function dfIsUnrestrictedScope() {
+        const raw = String(dfAuth.scope || '').trim();
+        if (!raw) return true;
+        const norm = dfNormalizeToken(raw);
+        return norm === 'all' || norm === 'tatca' || norm === 'toanbo';
+    }
+
+    const dfIsSuperAdmin = () => dfAuth.role === 'admin' && dfIsUnrestrictedScope();
     const dfCanManagePlanAndPin = () => dfAuth.role === 'admin' || dfAuth.role === 'inspector';
     const dfCanCloseDefect = () => dfAuth.role === 'admin' || dfAuth.role === 'inspector' || dfAuth.role === 'closer';
 
@@ -3406,9 +3413,11 @@
 
         if (badge) {
             badge.className = 'df-role-badge' + (canPin ? ' admin' : isCloser ? ' closer' : '');
-            const scopeLabel = dfAuth.scope && dfAuth.scope !== 'ALL' ? ` · Phạm vi: ${dfAuth.scope}` : ' · Toàn dự án';
+            const scopeLabel = !dfIsUnrestrictedScope() ? ` · Phạm vi: ${dfAuth.scope}` : ' · Không giới hạn';
             if (isSuperAdmin) {
                 badge.textContent = `👑 Admin Toàn Quyền - Được Xoá (${dfAuth.userName || dfAuth.userId}${scopeLabel})`;
+            } else if (dfAuth.role === 'admin') {
+                badge.textContent = `🛡️ Admin Tạo & Sửa Lỗi - Không Được Xoá (${dfAuth.userName || dfAuth.userId}${scopeLabel})`;
             } else if (dfAuth.role === 'inspector') {
                 badge.textContent = `🛡️ Quản lý Mặt bằng & Đánh giá Lỗi (${dfAuth.userName || dfAuth.userId}${scopeLabel})`;
             } else if (isCloser) {
@@ -4058,7 +4067,7 @@
 
         const dr = dfState.drawings.find(x => x.id === base.drawingId);
         const inScope = dfHasScopeAccess(dr ? dr.name : '', base.area, base.contractor);
-        const isSuperAdmin = dfAuth.role === 'admin' && inScope;
+        const isSuperAdmin = dfIsSuperAdmin() && inScope;
         const isAdmin = dfCanManagePlanAndPin() && inScope;
         const isCloser = dfAuth.role === 'closer' && inScope;
         const isViewer = !isAdmin && !isCloser;
@@ -4408,7 +4417,7 @@
 
         document.getElementById('dfDeleteDrawingBtn').addEventListener('click', async () => {
             if (!dfIsSuperAdmin()) {
-                alert('Chỉ Admin toàn quyền mới được xoá mặt bằng.');
+                alert('Chỉ Admin có phạm vi quyền không giới hạn mới được xoá mặt bằng.');
                 return;
             }
             const current = dfState.drawings.find(d => d.id === dfState.currentDrawingId);
@@ -4805,7 +4814,7 @@
 
         document.getElementById('dfDeleteBtn').addEventListener('click', async () => {
             if (!dfEditing || dfEditing.isNew || !dfIsSuperAdmin()) {
-                alert('Chỉ Admin toàn quyền mới được xoá lỗi.');
+                alert('Chỉ Admin có phạm vi quyền không giới hạn mới được xoá lỗi.');
                 return;
             }
             const target = dfEditing.base;
