@@ -4829,12 +4829,16 @@
             else if (['closer', 'dongloi', 'nguoicloseloi', 'close', 'khacphuc'].includes(rawRole)) role = 'closer';
             else throw new Error('Tài khoản này chưa được cấu hình quyền Defect (admin / upmatbang / closer) trong sheet user.');
 
+            const userTower = String(data.tower || data.thap || '').trim();
+            const towerScope = DF_TOWER_LIST.includes(userTower)
+                ? userTower
+                : dfTowerDisplayFromToken(dfExtractTower(`Tháp ${userTower}`));
             dfAuth = {
                 userId: data.userId || userId,
                 userName: data.userName || data.name || userId,
                 role,
-                scope: data.scope || 'ALL',
-                contractor: data.contractor || ''
+                scope: data.scope || towerScope || 'ALL',
+                contractor: data.contractor || data.nhaThau || ''
             };
             sessionStorage.setItem('gma_defect_auth', JSON.stringify(dfAuth));
             if (input) input.value = '';
@@ -5621,8 +5625,14 @@
 
     function ntbcCanPin() { return dfAuth.role === 'admin' || dfAuth.role === 'inspector' || dfAuth.role === 'closer'; }
     function ntbcIsAdminOrInspector() { return dfAuth.role === 'admin' || dfAuth.role === 'inspector'; }
+    function ntbcCanClearAllPins() { return ntbcIsAdminOrInspector() && !dfAuth.contractor; }
     function ntbcCanManagePin(pin) {
         if (!ntbcCanPin() || !pin) return false;
+        if (dfAuth.contractor && dfNormalizeToken(dfAuth.contractor) !== dfNormalizeToken(pin.contractor)) return false;
+        const allowedTowers = dfGetAllowedTowers();
+        const rawTower = pin.tower || dfTowerDisplayFromToken(dfExtractTower(pin.drawingName || ''));
+        const pinTower = DF_TOWER_LIST.includes(rawTower) ? rawTower : dfTowerDisplayFromToken(dfExtractTower(rawTower));
+        if (dfAuth.role !== 'viewer' && !dfIsUnrestrictedScope() && (!pinTower || !allowedTowers.includes(pinTower))) return false;
         if (ntbcIsAdminOrInspector()) return true;
         const me = dfNormalizeToken(dfAuth.userName || dfAuth.userId);
         const owner = dfNormalizeToken(pin.createdById || pin.createdBy);
@@ -5670,11 +5680,43 @@
     function ntbcGetContractorsList() {
         const set = new Set(DF_ALL_CONTRACTORS);
         document.querySelectorAll('#nlTableBody tr').forEach(tr => { const c = tr.cells?.[3]?.innerText.trim(); if (c) set.add(c); });
+        if (dfAuth.contractor) {
+            const ownContractor = String(dfAuth.contractor).trim();
+            return [Array.from(set).find(c => dfNormalizeToken(c) === dfNormalizeToken(ownContractor)) || ownContractor];
+        }
         return Array.from(set);
+    }
+
+    function ntbcGetDefectCategories(contractor, tower = ntbcState.tower) {
+        const normContractor = dfNormalizeToken(contractor);
+        const allowedTowers = new Set(dfGetAllowedTowers());
+        const categories = new Map();
+        dfState.defects.forEach(defect => {
+            if (dfNormalizeToken(defect.contractor) !== normContractor) return;
+            const drawing = dfState.drawings.find(item => item.id === defect.drawingId);
+            const rawTower = defect.tower || drawing?.tower ||
+                dfTowerDisplayFromToken(dfExtractTower(`${drawing?.name || ''} ${defect.area || ''}`));
+            const defectTower = DF_TOWER_LIST.includes(rawTower) ? rawTower : dfTowerDisplayFromToken(dfExtractTower(rawTower));
+            if (tower && defectTower !== tower) return;
+            if (!dfIsUnrestrictedScope() && (!defectTower || !allowedTowers.has(defectTower))) return;
+            const category = String(defect.category || '').trim();
+            const key = dfNormalizeToken(category);
+            if (key && !categories.has(key)) categories.set(key, category);
+        });
+        return Array.from(categories.values());
     }
 
     function ntbcGetTasksForContractor(contractor) {
         if (!contractor) return [];
+        if (dfAuth.contractor) {
+            return ntbcGetDefectCategories(contractor).map((label, index) => ({
+                key: dfNormalizeToken(label),
+                label,
+                source: 'defect',
+                num: index + 1,
+                color: NTBC_TASK_COLORS[index % NTBC_TASK_COLORS.length]
+            }));
+        }
         const normC = dfNormalizeToken(contractor), tasks = [], seen = new Set();
         const pushTask = (rawText, source) => {
             const label = String(rawText || '').trim();
@@ -5701,11 +5743,20 @@
         return pool;
     }
 
+    function ntbcGetAccessibleDrawings() {
+        const allowedTowers = new Set(dfGetAllowedTowers());
+        return ntbcGetDrawingPool().filter(drawing => {
+            if (drawing.id === '__local__') return true;
+            const rawTower = drawing.tower || dfTowerDisplayFromToken(dfExtractTower(drawing.name || ''));
+            const tower = DF_TOWER_LIST.includes(rawTower) ? rawTower : dfTowerDisplayFromToken(dfExtractTower(rawTower));
+            if (dfAuth.role !== 'viewer' && !dfIsUnrestrictedScope() && (!tower || !allowedTowers.has(tower))) return false;
+            return dfDrawingMatchesTowerFloor(drawing, ntbcState.tower, ntbcState.floor);
+        });
+    }
+
     function ntbcGetCurrentDrawing() {
-        const pool = ntbcGetDrawingPool();
-        const matched = pool.filter(d => d.id === '__local__' || dfDrawingMatchesTowerFloor(d, ntbcState.tower, ntbcState.floor));
-        const list = matched.length ? matched : pool;
-        return list.find(d => d.id === ntbcState.drawingId) || list[0] || null;
+        const drawings = ntbcGetAccessibleDrawings();
+        return drawings.find(d => d.id === ntbcState.drawingId) || drawings[0] || null;
     }
 
     function ntbcSyncAuthUI() {
@@ -5719,6 +5770,7 @@
             ntbcState._lastAuthKey = authKey;
             if (dfAuth.contractor) { ntbcState.contractor = dfAuth.contractor; ntbcState.activeTaskKey = ''; }
             if (!canPin) { ntbcState.activeTaskKey = ''; ntbcState.mode = 'pan'; }
+            if (typeof ntbcRenderAll === 'function') ntbcRenderAll();
         }
         if (badge) {
             badge.className = 'df-role-badge' + (isAdmin ? ' admin' : canPin ? ' closer' : '');
@@ -5729,7 +5781,7 @@
         if (loginBtn) loginBtn.hidden = isLoggedIn;
         if (input) input.hidden = isLoggedIn;
         if (logoutBtn) logoutBtn.hidden = !isLoggedIn;
-        if (clearBtn) clearBtn.hidden = !isAdmin;
+        if (clearBtn) clearBtn.hidden = !ntbcCanClearAllPins();
         if (modeWheelBtn) modeWheelBtn.hidden = !canPin;
         if (floatWheelBtn) floatWheelBtn.hidden = !canPin;
         if (statusEl && !isLoggedIn) statusEl.textContent = '● Chỉ xem (Khách)';
@@ -5740,10 +5792,12 @@
         const twSel = document.getElementById('ntbcTowerSelect'), flSel = document.getElementById('ntbcFloorSelect');
         if (!twSel || !flSel) return;
         const allowed = dfGetAllowedTowers();
-        twSel.innerHTML = (allowed.length === 1 && dfAuth.role !== 'viewer' ? allowed : ['Tất cả tháp', ...allowed]).map(t => `<option value="${escAttr(t === 'Tất cả tháp' ? '' : t)}">${esc(t)}</option>`).join('');
+        const restricted = allowed.length === 1 && dfAuth.role !== 'viewer';
+        if (restricted) ntbcState.tower = allowed[0];
+        twSel.innerHTML = (restricted ? allowed : ['Tất cả tháp', ...allowed]).map(t => `<option value="${escAttr(t === 'Tất cả tháp' ? '' : t)}">${esc(t)}</option>`).join('');
         if (ntbcState.tower && !allowed.includes(ntbcState.tower)) ntbcState.tower = allowed[0] || '';
         twSel.value = ntbcState.tower || '';
-        twSel.disabled = allowed.length === 1 && dfAuth.role !== 'viewer';
+        twSel.disabled = restricted;
         const activeTower = ntbcState.tower || allowed[0] || 'Tháp A';
         const floors = dfGetFloorsForTower(activeTower);
         flSel.innerHTML = `<option value="">Tất cả tầng</option>` + floors.map(fl => `<option value="${escAttr(fl)}">${esc(fl)}</option>`).join('');
@@ -5778,8 +5832,10 @@
         if (!sel) return;
         const list = ntbcGetContractorsList();
         sel.innerHTML = `<option value="">— Chọn nhà thầu —</option>` + list.map(c => `<option value="${escAttr(c)}">${esc(c)}</option>`).join('');
-        if (ntbcState.contractor && !list.includes(ntbcState.contractor)) ntbcState.contractor = '';
+        if (dfAuth.contractor) ntbcState.contractor = list[0] || '';
+        else if (ntbcState.contractor && !list.includes(ntbcState.contractor)) ntbcState.contractor = '';
         sel.value = ntbcState.contractor || '';
+        sel.disabled = Boolean(dfAuth.contractor);
     }
 
     function ntbcRenderTaskPills() {
@@ -5803,6 +5859,10 @@
             document.getElementById('ntbcContractorSelect').value = '';
             ntbcRenderTaskPills(); ntbcSyncModeUI();
         });
+        if (!tasks.length) {
+            wrap.innerHTML = `<span style="color:var(--text-muted);">${dfAuth.contractor ? 'Chưa có hạng mục Defect cho nhà thầu/tháp này.' : 'Chưa có công tác cho nhà thầu này.'}</span>`;
+            return;
+        }
         wrap.innerHTML = tasks.map(t => {
             const on = canPin && ntbcState.activeTaskKey === t.key && ntbcState.mode !== 'wheel';
             return `<button type="button" class="ntbc-task-pill${on ? ' on' : ''}" data-key="${escAttr(t.key)}" ${canPin ? '' : 'disabled style="opacity:0.7;cursor:default;"'}><span class="ntbc-task-num" style="background:${t.color};">${t.num}</span><span>${esc(t.label)}</span>${canPin ? `<span class="ntbc-task-flag">${on ? 'ON' : 'OFF'}</span>` : ''}</button>`;
@@ -5872,11 +5932,23 @@
         if (tlC) tlC.hidden = ntbcState.viewMode !== 'timeline';
     }
 
-    function ntbcGetVisiblePins(cur) {
+    function ntbcGetPermittedPins(cur) {
         if (!cur) return [];
+        const allowedTowers = dfGetAllowedTowers();
         return ntbcState.pins.filter(p => {
             if (p.drawingId !== cur.id) return false;
+            if (dfAuth.contractor && dfNormalizeToken(p.contractor) !== dfNormalizeToken(dfAuth.contractor)) return false;
+            const rawTower = p.tower || cur.tower || dfTowerDisplayFromToken(dfExtractTower(p.drawingName || cur.name || ''));
+            const pinTower = DF_TOWER_LIST.includes(rawTower) ? rawTower : dfTowerDisplayFromToken(dfExtractTower(rawTower));
+            if (ntbcState.tower && pinTower && pinTower !== ntbcState.tower) return false;
+            if (dfAuth.role !== 'viewer' && !dfIsUnrestrictedScope() && (!pinTower || !allowedTowers.includes(pinTower))) return false;
             if (ntbcState.floor && p.floor && p.floor !== ntbcState.floor) return false;
+            return true;
+        });
+    }
+
+    function ntbcGetVisiblePins(cur) {
+        return ntbcGetPermittedPins(cur).filter(p => {
             if (!ntbcState.showAllDates && ntbcState.selectedDate && ntbcParsePinDateIso(p) !== ntbcState.selectedDate) return false;
             return true;
         });
@@ -5887,9 +5959,7 @@
         const empty = document.getElementById('ntbcEmpty'), img = document.getElementById('ntbcPlanImg');
         const pinsBox = document.getElementById('ntbcPins'), stats = document.getElementById('ntbcPlanStats');
         if (!sel || !stage || !empty) return;
-        const pool = ntbcGetDrawingPool();
-        const matched = pool.filter(d => d.id === '__local__' || dfDrawingMatchesTowerFloor(d, ntbcState.tower, ntbcState.floor));
-        const list = matched.length ? matched : pool;
+        const list = ntbcGetAccessibleDrawings();
         sel.innerHTML = list.length ? list.map(d => `<option value="${escAttr(d.id)}">${d.isLocal ? '🖼️ ' : d.isTypical ? '🔁 ' : '📄 '}${esc(d.name)}</option>`).join('') : '<option value="">— Chưa có mặt bằng —</option>';
         const cur = ntbcGetCurrentDrawing();
         if (cur) { ntbcState.drawingId = cur.id; sel.value = cur.id; }
@@ -5935,7 +6005,7 @@
         if (!container) return;
         const cur = ntbcGetCurrentDrawing();
         if (!cur) { container.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);">Chưa chọn mặt bằng.</div>'; return; }
-        const planPins = ntbcState.pins.filter(p => p.drawingId === cur.id && (!ntbcState.floor || !p.floor || p.floor === ntbcState.floor));
+        const planPins = ntbcGetPermittedPins(cur);
         if (!planPins.length) { container.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);">Chưa có dữ liệu ghim công tác nào theo thời gian trên mặt bằng này.</div>'; return; }
         const groups = new Map();
         planPins.forEach(p => { const iso = ntbcParsePinDateIso(p); if (!groups.has(iso)) groups.set(iso, []); groups.get(iso).push(p); });
@@ -5956,9 +6026,22 @@
 
     function ntbcAddPin(x, y, taskObj, contractor) {
         if (!ntbcCanPin()) { alert('Bạn đang ở chế độ Chỉ xem.'); return; }
+        if (dfAuth.contractor && dfNormalizeToken(contractor) !== dfNormalizeToken(dfAuth.contractor)) {
+            alert('Tài khoản chỉ được ghim cho nhà thầu đã được phân quyền.');
+            return;
+        }
         const cur = ntbcGetCurrentDrawing(); if (!cur) return;
+        const pinTower = ntbcState.tower || cur.tower || dfTowerDisplayFromToken(dfExtractTower(cur.name || ''));
+        if (dfAuth.role !== 'viewer' && !dfIsUnrestrictedScope() && !dfGetAllowedTowers().includes(pinTower)) {
+            alert('Mặt bằng này nằm ngoài phạm vi tháp được phân quyền.');
+            return;
+        }
+        if (dfAuth.contractor && !ntbcGetTasksForContractor(contractor).some(task => task.key === taskObj?.key)) {
+            alert('Hạng mục này không thuộc nhà thầu hoặc tháp được phân quyền.');
+            return;
+        }
         const workDate = ntbcState.selectedDate || ntbcGetTodayIso();
-        const pin = { uid: dfUid(), drawingId: cur.id, drawingName: cur.name, tower: ntbcState.tower || cur.tower || '', floor: ntbcState.floor || (!cur.isTypical ? cur.floor : ''), contractor, taskKey: taskObj.key, taskLabel: taskObj.label, num: taskObj.num, color: taskObj.color, x: +Number(x).toFixed(2), y: +Number(y).toFixed(2), workDate, note: '', photos: [], createdBy: dfAuth.userName || dfAuth.userId, createdById: dfAuth.userId, createdAt: `${getTodayString()} ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` };
+        const pin = { uid: dfUid(), drawingId: cur.id, drawingName: cur.name, tower: pinTower, floor: ntbcState.floor || (!cur.isTypical ? cur.floor : ''), contractor, taskKey: taskObj.key, taskLabel: taskObj.label, num: taskObj.num, color: taskObj.color, x: +Number(x).toFixed(2), y: +Number(y).toFixed(2), workDate, note: '', photos: [], createdBy: dfAuth.userName || dfAuth.userId, createdById: dfAuth.userId, createdAt: `${getTodayString()} ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` };
         ntbcState.pins.unshift(pin); ntbcSaveLocal(); ntbcRenderPlan(); ntbcRenderTable(); ntbcRenderTimeline(); ntbcPushPinToSheet(pin);
     }
 
@@ -5972,6 +6055,7 @@
         cSel.innerHTML = contractors.map(c => `<option value="${escAttr(c)}">${esc(c)}</option>`).join('');
         if (pin.contractor && !contractors.includes(pin.contractor)) cSel.innerHTML += `<option value="${escAttr(pin.contractor)}">${esc(pin.contractor)}</option>`;
         cSel.value = pin.contractor || '';
+        cSel.disabled = Boolean(dfAuth.contractor);
         const fillTasks = (contractorVal, selectedKey) => {
             const tasks = ntbcGetTasksForContractor(contractorVal);
             tSel.innerHTML = tasks.map(t => `<option value="${escAttr(t.key)}" data-label="${escAttr(t.label)}" data-num="${t.num}" data-color="${escAttr(t.color)}">#${t.num} — ${esc(t.label)}</option>`).join('');
@@ -6057,7 +6141,16 @@
             const pin = ntbcState.pins.find(x => x.uid === ntbcEditingUid);
             if (!pin || !ntbcCanManagePin(pin)) { closeEdit(); return; }
             const tSel = document.getElementById('ntbcEditTask'), opt = tSel.options[tSel.selectedIndex];
-            pin.contractor = document.getElementById('ntbcEditContractor').value;
+            const selectedContractor = document.getElementById('ntbcEditContractor').value;
+            if (dfAuth.contractor && dfNormalizeToken(selectedContractor) !== dfNormalizeToken(dfAuth.contractor)) {
+                alert('Tài khoản chỉ được cập nhật ghim của nhà thầu đã được phân quyền.');
+                return;
+            }
+            if (dfAuth.contractor && !ntbcGetTasksForContractor(selectedContractor).some(task => task.key === tSel.value)) {
+                alert('Hạng mục đã chọn không thuộc phạm vi được phân quyền.');
+                return;
+            }
+            pin.contractor = selectedContractor;
             if (opt) { pin.taskKey = opt.value; pin.taskLabel = opt.dataset.label || opt.textContent; pin.num = Number(opt.dataset.num) || pin.num; pin.color = opt.dataset.color || pin.color; }
             pin.workDate = document.getElementById('ntbcEditDate').value || ntbcGetTodayIso();
             pin.floor = document.getElementById('ntbcEditFloor').value.trim();
@@ -6090,7 +6183,7 @@
             ntbcState.drawingId = '__local__'; ntbcView.key = ''; ntbcSaveLocal(); ntbcRenderAll();
         });
         document.getElementById('ntbcClearPinsBtn')?.addEventListener('click', () => {
-            if (!ntbcIsAdminOrInspector()) return;
+            if (!ntbcCanClearAllPins()) return;
             const cur = ntbcGetCurrentDrawing(); if (!cur || !confirm(`Xóa tất cả ghim trên "${cur.name}"?`)) return;
             ntbcState.pins = ntbcState.pins.filter(p => p.drawingId !== cur.id); ntbcSaveLocal(); ntbcRenderAll();
             postJSON({ type: 'ntbc_sync', subAction: 'clear_drawing_pins', userId: dfAuth.userId, role: dfAuth.role, payload: { drawingId: cur.id } }).catch(() => {});
@@ -6136,8 +6229,8 @@
 
     /* ================= MODULE ĐIỀU KHIỂN BẰNG GIỌNG NÓI (vi-VN) ================= */
     const VC_WORD_NUMS = {
-        'mot': 1, 'một': 1, 'hai': 2, 'ba': 3, 'bon': 4, 'bốn': 4, 'tu': 4,
-        'nam': 5, 'năm': 5, 'sau': 6, 'bay': 7, 'tam': 8, 'chin': 9, 'muoi': 10
+        'mot': 1, 'hai': 2, 'ba': 3, 'bon': 4, 'tu': 4, 'nam': 5, 'lam': 5,
+        'sau': 6, 'bay': 7, 'tam': 8, 'chin': 9, 'muoi': 10
     };
     let vcRecognition = null;
     let vcListening = false;
@@ -6155,20 +6248,30 @@
             .trim();
     }
 
+    function vcParseNumberWords(norm) {
+        const words = String(norm || '').trim().split(/\s+/);
+        if (!words[0]) return null;
+        if (/^\d+$/.test(words[0])) return parseInt(words[0], 10);
+        if (words[0] === 'muoi') return 10 + (VC_WORD_NUMS[words[1]] || 0);
+        const first = VC_WORD_NUMS[words[0]];
+        if (!first) return null;
+        if (words[1] === 'muoi') return first * 10 + (VC_WORD_NUMS[words[2]] || 0);
+        return first;
+    }
+
     function vcExtractNumber(norm, keywordRegex) {
         if (keywordRegex) {
             const m = norm.match(keywordRegex);
             if (m && m[1]) {
                 if (/^\d+$/.test(m[1])) return parseInt(m[1], 10);
-                if (VC_WORD_NUMS[m[1]]) return VC_WORD_NUMS[m[1]];
+                const valueStart = m.index + m[0].lastIndexOf(m[1]);
+                const parsed = vcParseNumberWords(norm.slice(valueStart));
+                if (parsed !== null) return parsed;
             }
         }
         const mNum = norm.match(/\b(\d+)\b/);
         if (mNum) return parseInt(mNum[1], 10);
-        for (const w of norm.split(' ')) {
-            if (VC_WORD_NUMS[w]) return VC_WORD_NUMS[w];
-        }
-        return null;
+        return vcParseNumberWords(norm);
     }
 
     function vcGetActiveTabId() {
@@ -6206,6 +6309,163 @@
             return found.textContent || found.value;
         }
         return null;
+    }
+
+    function vcSetFieldValue(element, value) {
+        if (!element || element.disabled || element.readOnly) return false;
+        element.value = value;
+        element.dispatchEvent(new Event('input', { bubbles: true }));
+        element.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+    }
+
+    function vcGetFieldLabel(element) {
+        const label = Array.from(element.labels || []).map(item => item.textContent).join(' ');
+        const wrapper = element.closest('.form-group, .filter-group, .df-sheet-body > label, .handover-user-id-row');
+        return vcNorm([
+            label,
+            wrapper?.querySelector('label')?.textContent || '',
+            element.getAttribute('aria-label') || '',
+            element.getAttribute('placeholder') || '',
+            element.name || ''
+        ].join(' '));
+    }
+
+    function vcGetActiveVoiceRoots(activeTab) {
+        const roots = [];
+        const activeView = document.getElementById(activeTab);
+        if (activeView) roots.push(activeView);
+        const modalIds = activeTab === 'viewDefect' ? ['dfModal']
+            : activeTab === 'viewNhaThauBaoCao' ? ['ntbcEditModal']
+            : [];
+        modalIds.forEach(id => {
+            const modal = document.getElementById(id);
+            if (modal && !modal.hidden) roots.push(modal);
+        });
+        return roots;
+    }
+
+    function vcFillLabeledField(n, rawTranscript, activeTab) {
+        const command = n.match(/^(nhap|dien|dat|chon)\s+(.+)$/);
+        const roots = vcGetActiveVoiceRoots(activeTab);
+        if (!command || !roots.length) return false;
+        const fields = roots.flatMap(root => Array.from(root.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="password"]), textarea, select')))
+            .filter(field => !field.disabled && field.offsetParent !== null);
+        const matches = fields.map(field => ({ field, label: vcGetFieldLabel(field) }))
+            .filter(item => item.label && command[2].startsWith(item.label + ' '))
+            .sort((a, b) => b.label.length - a.label.length);
+        const match = matches[0];
+        if (!match) return false;
+        const prefixWords = command[1].split(' ').length + match.label.split(' ').length;
+        const value = String(rawTranscript).trim().split(/\s+/).slice(prefixWords).join(' ');
+        if (!value) return false;
+        if (match.field.tagName === 'SELECT') {
+            const selected = vcSelectOptionByText(match.field, vcNorm(value));
+            if (!selected) return false;
+            vcShowToast(`"${rawTranscript}"`, `Đã chọn ${selected}`, 'ok');
+            return true;
+        }
+        if (!vcSetFieldValue(match.field, value)) return false;
+        vcShowToast(`"${rawTranscript}"`, `Đã nhập ${value}`, 'ok');
+        return true;
+    }
+
+    function vcGetReportVoiceRow() {
+        const rows = Array.from(document.querySelectorAll('#reportTableBody tr'))
+            .filter(row => row.style.display !== 'none');
+        return rows[rows.length - 1] || null;
+    }
+
+    function vcDispatchFormCommand(n, rawTranscript, activeTab) {
+        const phrase = n.match(/^(ghi chu|note|can|tien do|mo ta loi|khu vuc|han xu ly|cong tac phat sinh|nhan luc)\s+(.+)$/);
+        const value = phrase ? String(rawTranscript).trim().split(/\s+/).slice(phrase[1].split(' ').length).join(' ') : '';
+        const selectPhrase = n.match(/^(hang muc|cong tac)\s+(.+)$/);
+
+        if (activeTab === 'viewNhanLuc' && selectPhrase) {
+            const select = document.getElementById(selectPhrase[1] === 'hang muc' ? 'nlSelectHangMuc' : 'nlSelectCongTac');
+            const selected = vcSelectOptionByText(select, selectPhrase[2]);
+            if (selected) { vcShowToast(`"${rawTranscript}"`, `Đã chọn ${selectPhrase[1] === 'hang muc' ? 'hạng mục' : 'công tác'}: ${selected}`, 'ok'); return true; }
+        }
+
+        if (activeTab === 'viewNhanLuc' && /^(so luong|nhan luc)(?: cong nhan)?\s+/.test(n)) {
+            const count = vcExtractNumber(n.replace(/^(so luong|nhan luc)(?: cong nhan)?\s+/, ''));
+            if (count !== null && vcSetFieldValue(document.getElementById('inputNhanLuc'), String(count))) {
+                vcShowToast(`"${rawTranscript}"`, `Đã nhập ${count} công nhân`, 'ok'); return true;
+            }
+        }
+
+        if (activeTab === 'viewNhanLuc' && /^ghi chu\s+/.test(n) && value) {
+            vcSetFieldValue(document.getElementById('nlInputGhiChu'), value);
+            vcShowToast(`"${rawTranscript}"`, 'Đã nhập ghi chú nhân lực', 'ok'); return true;
+        }
+
+        if (activeTab === 'viewBaoCao' && selectPhrase && selectPhrase[1] === 'hang muc') {
+            const selected = vcSelectOptionByText(document.getElementById('psHangMuc'), selectPhrase[2]);
+            if (selected) { vcShowToast(`"${rawTranscript}"`, `Đã chọn hạng mục: ${selected}`, 'ok'); return true; }
+        }
+
+        if (activeTab === 'viewDefect' && selectPhrase && selectPhrase[1] === 'hang muc') {
+            const form = document.getElementById('dfForm');
+            const selected = vcSelectOptionByText(form?.elements.category, selectPhrase[2]);
+            if (selected) { vcShowToast(`"${rawTranscript}"`, `Đã chọn hạng mục Defect: ${selected}`, 'ok'); return true; }
+        }
+
+        if (activeTab === 'viewBaoCao' && phrase) {
+            const row = vcGetReportVoiceRow();
+            const field = phrase[0].startsWith('can ') ? row?.querySelector('.report-apartment')
+                : phrase[0].startsWith('tien do ') ? row?.querySelector('.report-progress')
+                : phrase[0].startsWith('ghi chu ') ? row?.querySelector('.report-note')
+                : phrase[0].startsWith('cong tac phat sinh ') ? document.getElementById('psCongTac')
+                : phrase[0].startsWith('nhan luc ') ? document.getElementById('psNhanLuc')
+                : null;
+            if (field && value && vcSetFieldValue(field, value)) {
+                vcShowToast(`"${rawTranscript}"`, 'Đã nhập nội dung báo cáo', 'ok'); return true;
+            }
+        }
+
+        if (activeTab === 'viewDefect' && phrase) {
+            const form = document.getElementById('dfForm');
+            const fieldName = phrase[0].startsWith('mo ta loi ') ? 'description'
+                : phrase[0].startsWith('khu vuc ') ? 'area'
+                : phrase[0].startsWith('ghi chu ') ? 'note'
+                : phrase[0].startsWith('han xu ly ') ? 'deadline'
+                : '';
+            const field = form?.elements[fieldName];
+            if (field && value && vcSetFieldValue(field, value)) {
+                vcShowToast(`"${rawTranscript}"`, `Đã nhập ${fieldName === 'description' ? 'mô tả lỗi' : fieldName === 'area' ? 'khu vực' : fieldName === 'deadline' ? 'hạn xử lý' : 'ghi chú'}`, 'ok');
+                return true;
+            }
+        }
+
+        if (activeTab === 'viewNhaThauBaoCao' && /^ghi chu\s+/.test(n) && value) {
+            const note = document.getElementById('ntbcEditNote');
+            if (note && !document.getElementById('ntbcEditModal').hidden && vcSetFieldValue(note, value)) {
+                vcShowToast(`"${rawTranscript}"`, 'Đã nhập ghi chú công tác', 'ok'); return true;
+            }
+        }
+        if (vcFillLabeledField(n, rawTranscript, activeTab)) return true;
+
+        if (activeTab === 'viewNhanLuc' && /^(them|tao) (nhan luc|dong nhan luc)$/.test(n)) {
+            const button = document.querySelector('#viewNhanLuc .submit-container .ok-btn');
+            if (button) { button.click(); vcShowToast(`"${rawTranscript}"`, 'Đã xử lý thêm nhân lực', 'ok'); return true; }
+        }
+        if (activeTab === 'viewBaoCao' && /^(them|luu) (cong viec )?phat sinh$/.test(n)) {
+            const form = document.querySelector('#viewBaoCao .form-phat-sinh-container');
+            const button = form && form.offsetParent === null
+                ? document.querySelector('#viewBaoCao .btn-them-phatsinh')
+                : document.querySelector('#viewBaoCao .form-phat-sinh-container .btn-ok');
+            if (button) { button.click(); vcShowToast(`"${rawTranscript}"`, 'Đã xử lý công việc phát sinh', 'ok'); return true; }
+        }
+        if (/^(gui du lieu|gui bao cao|luu bao cao)$/.test(n)) {
+            const mode = activeTab === 'viewNhanLuc' ? 'nhanluc' : activeTab === 'viewBaoCao' ? 'baocao' : '';
+            if (mode) { sendData(mode); vcShowToast(`"${rawTranscript}"`, 'Đang gửi dữ liệu...', 'ok'); return true; }
+        }
+        if (/^(luu thay doi|cap nhat ghim)$/.test(n) && activeTab === 'viewNhaThauBaoCao' &&
+            !document.getElementById('ntbcEditModal').hidden) {
+            document.getElementById('ntbcEditForm')?.requestSubmit();
+            vcShowToast(`"${rawTranscript}"`, 'Đang lưu thay đổi ghim...', 'ok'); return true;
+        }
+        return false;
     }
 
     function vcDispatch(rawTranscript) {
@@ -6254,6 +6514,10 @@
         if (/\b(quan ly nhan luc|tab nhan luc|mo nhan luc|sang nhan luc)\b/.test(n)) {
             switchMainTab('nhanluc');
             vcShowToast(`"${rawTranscript}"`, 'Đã mở tab Quản Lý Nhân Lực', 'ok');
+            return true;
+        }
+        if (/\b(huong dan|tro giup|lenh gi)\b/.test(n)) {
+            vcShowToast(`"${rawTranscript}"`, 'Nói tên tab, tháp, tầng, nhà thầu, hạng mục; nhập số lượng/ghi chú; hoặc nói “thêm nhân lực”, “gửi dữ liệu”, “đồng bộ”, “dừng nghe”.', 'ok', 6000);
             return true;
         }
 
@@ -6366,6 +6630,8 @@
             }
         }
 
+        if (vcDispatchFormCommand(n, rawTranscript, activeTab)) return true;
+
         // 7. Chọn nhà thầu (theo danh sách nhà thầu đang có)
         const contractors = (typeof ntbcGetContractorsList === 'function') ? ntbcGetContractorsList() : DF_ALL_CONTRACTORS;
         for (const c of contractors) {
@@ -6417,9 +6683,11 @@
                         return true;
                     }
                 }
+                const taskCommand = n.replace(/^(hang muc|cong tac)\s+/, '');
                 const matchedPill = pills.find(p => {
                     const np = vcNorm(p.innerText.replace(/\b(ON|OFF)\b/g, ''));
-                    return np && (np.includes(n) || n.includes(np.replace(/^\d+\s+/, '')));
+                    const taskLabel = np.replace(/^\d+\s+/, '').trim();
+                    return taskCommand && np && (np.includes(taskCommand) || taskCommand.includes(taskLabel));
                 });
                 if (matchedPill) {
                     if (!matchedPill.disabled) matchedPill.click();
@@ -6449,14 +6717,16 @@
             }
         }
 
-        // 9. Fallback: quét các nút/tab đang hiển thị trong view hiện tại
-        const activeView = document.getElementById(activeTab);
-        if (activeView) {
-            const candidates = Array.from(activeView.querySelectorAll('.tab-btn, .ntbc-contractor-pill, .ntbc-task-pill, .ntbc-date-pill, .defect-btn'))
+        // 9. Bấm nút đang hiển thị theo tên, ví dụ: "bấm đồng bộ" hoặc "bấm lưu thay đổi".
+        const activeRoots = vcGetActiveVoiceRoots(activeTab);
+        if (activeRoots.length) {
+            const buttonCommand = n.match(/^(bam|chon)\s+(.+)$/);
+            const buttonTarget = buttonCommand ? buttonCommand[2] : n;
+            const candidates = activeRoots.flatMap(root => Array.from(root.querySelectorAll('button:not([disabled]), input[type="button"]:not([disabled]), input[type="submit"]:not([disabled])')))
                 .filter(el => el.offsetParent !== null && !el.disabled);
             const matchedBtn = candidates.find(el => {
-                const nt = vcNorm(el.innerText);
-                return nt && (nt === n || (n.length >= 3 && nt.includes(n)));
+                const nt = vcNorm(el.innerText || el.value || el.getAttribute('aria-label') || el.title);
+                return nt && (nt === buttonTarget || (buttonTarget.length >= 3 && nt.includes(buttonTarget)));
             });
             if (matchedBtn) {
                 matchedBtn.click();
@@ -6474,12 +6744,14 @@
         if (!btn) return;
         btn.classList.toggle('listening', vcListening);
         btn.textContent = vcListening ? '🔴 Đang nghe...' : '🎤 Nói';
+        btn.setAttribute('aria-pressed', String(vcListening));
+        btn.setAttribute('aria-label', vcListening ? 'Đang nghe giọng nói; bấm để dừng' : 'Bật điều khiển bằng giọng nói tiếng Việt');
     }
 
     function vcStart() {
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) {
-            alert('Trình duyệt hiện tại chưa hỗ trợ SpeechRecognition. Hãy dùng Chrome hoặc Edge phiên bản mới.');
+            alert('Trình duyệt chưa hỗ trợ nhận diện giọng nói. Hãy dùng Chrome/Edge mới và mở ứng dụng qua HTTPS hoặc localhost.');
             return;
         }
         if (!vcRecognition) {
@@ -6507,18 +6779,33 @@
 
             vcRecognition.onerror = (event) => {
                 if (event.error === 'no-speech' || event.error === 'aborted') return;
-                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(event.error)) {
                     vcListening = false;
                     vcUpdateBtnUI();
-                    vcShowToast('Không có quyền Micro', 'Hãy cấp quyền Micro cho trình duyệt rồi thử lại.', 'error', 4000);
+                    const message = event.error === 'audio-capture'
+                        ? 'Không tìm thấy micro. Hãy kết nối và kiểm tra thiết bị đầu vào.'
+                        : 'Hãy cấp quyền Micro cho trình duyệt rồi thử lại.';
+                    vcShowToast('Không thể sử dụng Micro', message, 'error', 5000);
                     return;
                 }
-                vcShowToast('Lỗi nhận diện giọng nói', event.error || 'Thử nói lại...', 'error');
+                const message = event.error === 'network'
+                    ? 'Không kết nối được dịch vụ nhận diện. Kiểm tra Internet rồi thử lại.'
+                    : `Mã lỗi: ${event.error || 'không xác định'}. Hãy thử nói lại.`;
+                vcShowToast('Lỗi nhận diện giọng nói', message, 'error', 5000);
             };
 
             vcRecognition.onend = () => {
                 if (vcListening) {
-                    try { vcRecognition.start(); } catch (e) {}
+                    setTimeout(() => {
+                        if (!vcListening) return;
+                        try {
+                            vcRecognition.start();
+                        } catch (error) {
+                            vcListening = false;
+                            vcUpdateBtnUI();
+                            vcShowToast('Không thể tiếp tục lắng nghe', error.message || 'Hãy bấm nút Nói để thử lại.', 'error', 5000);
+                        }
+                    }, 200);
                 } else {
                     vcUpdateBtnUI();
                 }
@@ -6527,8 +6814,14 @@
 
         vcListening = true;
         vcUpdateBtnUI();
-        vcShowToast('Đang lắng nghe (vi-VN)...', 'VD: mở tab nhà thầu, tháp A, tầng 12, bắn silicone, dừng nghe', 'listening');
-        try { vcRecognition.start(); } catch (e) {}
+        vcShowToast('Đang lắng nghe (vi-VN)...', 'Nói “trợ giúp” để xem lệnh; có thể nhập trường theo nhãn, ví dụ “ghi chú đã hoàn thành”, hoặc “dừng nghe”.', 'listening');
+        try {
+            vcRecognition.start();
+        } catch (error) {
+            vcListening = false;
+            vcUpdateBtnUI();
+            vcShowToast('Không thể bật nhận diện giọng nói', error.message || 'Hãy kiểm tra quyền Micro và thử lại.', 'error', 5000);
+        }
     }
 
     function vcStop() {
