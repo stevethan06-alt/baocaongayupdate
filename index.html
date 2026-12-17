@@ -2883,6 +2883,8 @@
         <div class="summary-left">
             <span>DANH SÁCH GHIM CÔNG TÁC TRÊN MẶT BẰNG</span>
             <span id="ntbcTotalPinsChip" class="df-chip">0 ghim</span>
+            <button type="button" id="ntbcSyncBtn" class="defect-btn" style="padding:4px 10px;font-size:12px;">🔄 Đồng bộ</button>
+            <span id="ntbcSyncStatus" style="font-size:12px;color:var(--text-muted);"></span>
         </div>
         <div class="ntbc-view-tabs">
             <button type="button" id="ntbcViewTableBtn" class="ntbc-view-tab active">📋 Dạng bảng</button>
@@ -5805,6 +5807,153 @@
                 listView: ntbcState.listView
             }));
         } catch (e) {}
+        ntbcScheduleSync();
+    }
+
+    /* ===== ĐỒNG BỘ GHIM CÔNG TÁC VỚI GOOGLE SHEET ===== */
+    const NTBC_SYNC_KEY = 'gma_ntbc_sync_v1';
+    // synced: bản ghim đã khớp với Sheet · photos: link ảnh trên Drive · dirty: ghim có ảnh chưa gửi
+    let ntbcSyncMeta = { synced: {}, photos: {}, dirty: {} };
+    try { ntbcSyncMeta = { ...ntbcSyncMeta, ...JSON.parse(localStorage.getItem(NTBC_SYNC_KEY) || '{}') }; } catch (e) {}
+    let ntbcSyncTimer = 0, ntbcSyncRunning = false, ntbcSyncAgain = false;
+
+    function ntbcSaveSyncMeta() {
+        try { localStorage.setItem(NTBC_SYNC_KEY, JSON.stringify(ntbcSyncMeta)); } catch (e) {}
+    }
+
+    function ntbcSetSyncStatus(msg, isError = false) {
+        const el = document.getElementById('ntbcSyncStatus');
+        if (!el) return;
+        el.textContent = msg;
+        el.style.color = isError ? '#f87171' : 'var(--text-muted)';
+    }
+
+    const ntbcIsShared = pin => pin.drawingId !== '__local__';
+
+    function ntbcNeedsPush(pin) {
+        return ntbcIsShared(pin) && ntbcCanModifyPin(pin) &&
+            (!!ntbcSyncMeta.dirty[pin.id] || ntbcSyncMeta.synced[pin.id] !== JSON.stringify(pin));
+    }
+
+    function ntbcDeletedIds() {
+        const local = new Set(ntbcState.pins.map(p => p.id));
+        return Object.keys(ntbcSyncMeta.synced).filter(id => !local.has(id));
+    }
+
+    function ntbcScheduleSync() {
+        if (!ntbcCanPin() || !(ntbcState.pins.some(ntbcNeedsPush) || ntbcDeletedIds().length)) return;
+        clearTimeout(ntbcSyncTimer);
+        ntbcSyncTimer = setTimeout(ntbcSync, 1500);
+    }
+
+    async function ntbcPushChanges(errors) {
+        if (!ntbcCanPin()) return;
+        const send = (subAction, payload) => postJSON({ type: 'ntbc_sync', subAction, userId: dfAuth.userId, payload });
+
+        for (const id of ntbcDeletedIds()) {
+            try {
+                await send('delete', { id });
+                delete ntbcSyncMeta.synced[id];
+                delete ntbcSyncMeta.photos[id];
+                delete ntbcSyncMeta.dirty[id];
+            } catch (err) {
+                errors.push(err.message);
+                // Không có quyền xoá: bỏ đánh dấu để ghim hiện lại
+                if (String(err.message).includes('NTBC_FORBIDDEN')) delete ntbcSyncMeta.synced[id];
+            }
+            ntbcSaveSyncMeta();
+        }
+
+        for (const pin of ntbcState.pins.filter(ntbcNeedsPush)) {
+            const json = JSON.stringify(pin);
+            const stamp = ntbcSyncMeta.dirty[pin.id];
+            const payload = { pin: JSON.parse(json) };
+            try {
+                if (stamp || !(pin.id in ntbcSyncMeta.synced)) {
+                    const photos = await ntbcPhotoStore('readonly', st => st.get(pin.id));
+                    if (stamp || (photos && photos.length)) payload.photos = photos || [];
+                }
+                await send('upsert', payload);
+                ntbcSyncMeta.synced[pin.id] = json;
+                if (ntbcSyncMeta.dirty[pin.id] === stamp) delete ntbcSyncMeta.dirty[pin.id];
+                ntbcSaveSyncMeta();
+            } catch (err) { errors.push(err.message); }
+        }
+    }
+
+    async function ntbcPullPins() {
+        const res = await fetch(`${SCRIPT_URL}?action=ntbc_load&_=${Date.now()}`, { cache: 'no-store', redirect: 'follow' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.status !== 'success' || !Array.isArray(data.pins)) throw new Error(data.message || 'Apps Script chưa được cập nhật');
+
+        const remote = new Map(data.pins.map(r => [r.pin.id, r]));
+        const localIds = new Set(ntbcState.pins.map(p => p.id));
+        const photoUpdates = [];
+        let changed = false;
+
+        const accept = r => {
+            const id = r.pin.id;
+            ntbcSyncMeta.synced[id] = JSON.stringify(r.pin);
+            if (JSON.stringify(r.photos) !== JSON.stringify(ntbcSyncMeta.photos[id] || [])) photoUpdates.push(r);
+        };
+
+        const merged = [];
+        ntbcState.pins.forEach(pin => {
+            if (!ntbcIsShared(pin)) { merged.push(pin); return; }
+            const r = remote.get(pin.id);
+            const wasSynced = pin.id in ntbcSyncMeta.synced;
+            const pending = ntbcCanModifyPin(pin) && (!!ntbcSyncMeta.dirty[pin.id] || ntbcSyncMeta.synced[pin.id] !== JSON.stringify(pin));
+            if (pending || (!r && !wasSynced)) { merged.push(pin); return; }
+            if (!r) { // đã bị xoá ở máy khác
+                delete ntbcSyncMeta.synced[pin.id];
+                delete ntbcSyncMeta.photos[pin.id];
+                ntbcDeletePhotos([pin.id]);
+                changed = true;
+                return;
+            }
+            if (JSON.stringify(r.pin) !== JSON.stringify(pin)) changed = true;
+            merged.push(r.pin);
+            accept(r);
+        });
+        remote.forEach((r, id) => {
+            if (localIds.has(id) || id in ntbcSyncMeta.synced) return;
+            merged.unshift(r.pin);
+            accept(r);
+            changed = true;
+        });
+        ntbcState.pins = merged;
+
+        for (const r of photoUpdates) {
+            const id = r.pin.id;
+            try {
+                await ntbcPhotoStore('readwrite', st => r.photos.length ? st.put(r.photos, id) : st.delete(id));
+            } catch (e) {}
+            ntbcSyncMeta.photos[id] = r.photos;
+            changed = true;
+        }
+        ntbcSaveSyncMeta();
+        if (changed) { ntbcSaveLocal(); ntbcRenderPins(); ntbcRenderTable(); }
+    }
+
+    async function ntbcSync() {
+        if (ntbcSyncRunning) { ntbcSyncAgain = true; return; }
+        ntbcSyncRunning = true;
+        clearTimeout(ntbcSyncTimer);
+        const errors = [];
+        ntbcSetSyncStatus('⏳ Đang đồng bộ...');
+        try {
+            // Tải trước để chắc Apps Script đã có phần ghim công tác, rồi mới gửi
+            await ntbcPullPins();
+            await ntbcPushChanges(errors);
+            await ntbcPullPins();
+        } catch (err) {
+            errors.push(err.message || String(err));
+        }
+        ntbcSyncRunning = false;
+        if (errors.length) ntbcSetSyncStatus(`⚠️ Chưa đồng bộ được: ${errors[0]}`, true);
+        else ntbcSetSyncStatus(`✅ Đã đồng bộ ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`);
+        if (ntbcSyncAgain || !errors.length) { ntbcSyncAgain = false; ntbcScheduleSync(); }
     }
 
     /* Ảnh đính kèm của ghim công tác: lưu riêng trong IndexedDB theo id ghim (không nằm trong localStorage) */
@@ -5863,6 +6012,9 @@
         try {
             if (draft.failed) throw new Error('read');
             await ntbcPhotoStore('readwrite', st => draft.photos.length ? st.put(draft.photos, draft.pinId) : st.delete(draft.pinId));
+            ntbcSyncMeta.dirty[draft.pinId] = Date.now();
+            ntbcSaveSyncMeta();
+            ntbcScheduleSync();
         } catch (e) {
             alert('Không lưu được ảnh đính kèm trên trình duyệt này. Các thông tin khác của ghim vẫn đã lưu.');
         }
@@ -6247,7 +6399,7 @@
                     <td>${esc(p.drawingName || '')}</td>
                     <td>${esc(p.floor || '—')}</td>
                     <td><span class="df-contractor-badge" style="background:${c};color:${fg};">${esc(p.contractor)}</span></td>
-                    <td><strong>${esc(p.task)}</strong>${p.note ? `<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">📝 ${esc(p.note)}</div>` : ''}</td>
+                    <td><strong>${esc(p.task)}</strong>${p.note ? `<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">📝 ${esc(p.note)}</div>` : ''}${(ntbcSyncMeta.photos[p.id] || []).length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${ntbcSyncMeta.photos[p.id].map(src => `<img class="df-thumb" src="${escAttr(src)}" alt="Ảnh công tác">`).join('')}</div>` : ''}</td>
                     <td style="font-size:12px;color:var(--text-muted);">(${Number(p.x).toFixed(1)}%, ${Number(p.y).toFixed(1)}%)</td>
                     <td style="font-size:12px;">${esc(p.by || '—')}<div style="color:var(--text-muted);">${esc(p.time || ntbcIsoToDisplay(ntbcGetPinDateIso(p)))}</div></td>
                     <td style="white-space:nowrap;">
@@ -6510,10 +6662,15 @@
         ntbcLoadLocal();
         ntbcSyncAuthUI();
 
+        document.getElementById('ntbcSyncBtn')?.addEventListener('click', ntbcSync);
+        ntbcSync();
+        setInterval(() => { if (!document.hidden) ntbcSync(); }, 60000);
+
         document.getElementById('ntbcLoginBtn')?.addEventListener('click', async () => {
             const inp = document.getElementById('ntbcUserIdInput');
             const ok = await dfVerifyAccess(inp?.value || '', document.getElementById('ntbcLoginBtn'));
             if (ok && inp) inp.value = '';
+            if (ok) ntbcSync();
         });
         document.getElementById('ntbcUserIdInput')?.addEventListener('keydown', async e => {
             if (e.key === 'Enter') {
