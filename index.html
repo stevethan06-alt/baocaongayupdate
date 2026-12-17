@@ -5833,8 +5833,11 @@
 
     const ntbcIsShared = pin => pin.drawingId !== '__local__';
 
+    // Cùng điều kiện phạm vi với máy chủ: ghim ngoài tháp/nhà thầu được cấp thì không gửi
+    const ntbcInScope = pin => ntbcHasAccess(pin.tower, pin.contractor, pin.drawingName);
+
     function ntbcNeedsPush(pin) {
-        return ntbcIsShared(pin) && ntbcCanModifyPin(pin) &&
+        return ntbcIsShared(pin) && ntbcCanModifyPin(pin) && ntbcInScope(pin) &&
             (!!ntbcSyncMeta.dirty[pin.id] || ntbcSyncMeta.synced[pin.id] !== JSON.stringify(pin));
     }
 
@@ -5955,7 +5958,10 @@
         }
         ntbcSyncRunning = false;
         if (errors.length) ntbcSetSyncStatus(`⚠️ Chưa đồng bộ được: ${errors[0]}`, true);
-        else ntbcSetSyncStatus(`✅ Đã đồng bộ ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`);
+        else {
+            const skipped = ntbcState.pins.filter(p => ntbcIsShared(p) && ntbcCanModifyPin(p) && !ntbcInScope(p) && !(p.id in ntbcSyncMeta.synced)).length;
+            ntbcSetSyncStatus(`✅ Đã đồng bộ ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}${skipped ? ` · ${skipped} ghim ngoài phạm vi chưa gửi` : ''}`);
+        }
         if (ntbcSyncAgain || !errors.length) { ntbcSyncAgain = false; ntbcScheduleSync(); }
     }
 
