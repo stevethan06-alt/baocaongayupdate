@@ -2870,7 +2870,7 @@
             <img id="ntbcPlanImg" alt="Mặt bằng báo cáo nhà thầu" draggable="false">
             <div id="ntbcPins"></div>
         </div>
-        <div id="ntbcEmpty" class="df-empty">Chưa có mặt bằng. Hãy đồng bộ mặt bằng từ tab Defect hoặc bấm “Mặt bằng mẫu” / “Đổi ảnh mặt bằng”.</div>
+        <div id="ntbcEmpty" class="df-empty">Chưa có mặt bằng. Hãy đồng bộ mặt bằng từ tab Defect hoặc liên hệ Admin để tải mặt bằng lên.</div>
         <div class="df-zoom-controls">
             <button type="button" id="ntbcZoomIn" title="Phóng to">+</button>
             <button type="button" id="ntbcZoomOut" title="Thu nhỏ">−</button>
@@ -2884,7 +2884,6 @@
             <span>DANH SÁCH GHIM CÔNG TÁC TRÊN MẶT BẰNG</span>
             <span id="ntbcTotalPinsChip" class="df-chip">0 ghim</span>
             <button type="button" id="ntbcSyncBtn" class="defect-btn" style="padding:4px 10px;font-size:12px;">🔄 Đồng bộ</button>
-            <span id="ntbcSyncStatus" style="font-size:12px;color:var(--text-muted);"></span>
         </div>
         <div class="ntbc-view-tabs">
             <button type="button" id="ntbcViewTableBtn" class="ntbc-view-tab active">📋 Dạng bảng</button>
@@ -3191,7 +3190,7 @@
         return formatDate(dateStr) === getTodayString();
     }
 
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwqF_398yf8Cp4SUKuHMg6vFhY4sVqOEeHVIiN53p5XxLNT7Ea91pIDdPkIEj7BaP4Q/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxyCcHgboPT_7GkmwBmSasx1djZUjZIksK5u0JgdeRPNpPPCI1zWw_WylLE-LQ4MOAh/exec";
 
     const database = {
         "Khối Đế": [
@@ -4605,6 +4604,7 @@
 
     const dfIsSuperAdmin = () => dfAuth.role === 'admin' && dfIsUnrestrictedScope();
     const dfCanManagePlanAndPin = () => dfAuth.role === 'admin' || dfAuth.role === 'inspector';
+    const dfCanChangePlan = () => dfAuth.role === 'admin'; // Thay đổi mặt bằng: chỉ Admin
     const dfCanCloseDefect = () => dfAuth.role === 'admin' || dfAuth.role === 'inspector' || dfAuth.role === 'closer';
 
     function dfSetSyncStatus(msg, isError = false) {
@@ -4655,10 +4655,10 @@
         }
 
         if (logoutBtn) logoutBtn.hidden = !isLoggedIn;
-        if (uploadLabel) uploadLabel.hidden = !canPin;
-        if (delPlanBtn) delPlanBtn.hidden = !isSuperAdmin;
-        if (rotateBtn) rotateBtn.hidden = !canPin;
-        if (zoomRotateBtn) zoomRotateBtn.hidden = !canPin;
+        if (uploadLabel) { uploadLabel.hidden = !dfCanChangePlan(); uploadLabel.style.display = dfCanChangePlan() ? '' : 'none'; }
+        if (delPlanBtn) { delPlanBtn.hidden = !isSuperAdmin; delPlanBtn.style.display = isSuperAdmin ? '' : 'none'; }
+        if (rotateBtn) { rotateBtn.hidden = !dfCanChangePlan(); rotateBtn.style.display = dfCanChangePlan() ? '' : 'none'; }
+        if (zoomRotateBtn) { zoomRotateBtn.hidden = !dfCanChangePlan(); zoomRotateBtn.style.display = dfCanChangePlan() ? '' : 'none'; }
         if (toolGroup) toolGroup.hidden = !canPin;
         const fsTools = document.getElementById('dfFsFloatingTools');
         if (fsTools) fsTools.style.visibility = canPin ? 'visible' : 'hidden';
@@ -4846,7 +4846,7 @@
     function dfRotatePt90CW(x, y) { return { x: +(100 - Number(y)).toFixed(3), y: +Number(x).toFixed(3) }; }
 
     async function dfRotateCurrentPlan() {
-        if (!dfCanManagePlanAndPin()) { alert('Chỉ người có quyền Quản lý Mặt bằng mới được xoay bản vẽ.'); return; }
+        if (!dfCanChangePlan()) { alert('Chỉ Admin mới được xoay bản vẽ.'); return; }
         const current = dfState.drawings.find(d => d.id === dfState.currentDrawingId) || dfState.drawings[0];
         if (!current || !current.url) return;
         const img = new Image(); img.crossOrigin = 'anonymous'; img.src = current.url; await img.decode();
@@ -4938,8 +4938,8 @@
         empty.hidden = !!current; stage.hidden = !current;
         const isAdmin = dfCanManagePlanAndPin();
         document.querySelectorAll('.df-tool-btn').forEach(b => { if (b.dataset.tool !== 'pan') b.disabled = !current || !isAdmin; });
-        document.getElementById('dfRotateBtn').disabled = !current || !isAdmin;
-        document.getElementById('dfZoomRotate').disabled = !current || !isAdmin;
+        document.getElementById('dfRotateBtn').disabled = !current || !dfCanChangePlan();
+        document.getElementById('dfZoomRotate').disabled = !current || !dfCanChangePlan();
         document.getElementById('dfDeleteDrawingBtn').disabled = !current || !dfIsSuperAdmin();
 
         if (!current) { pinsEl.innerHTML = ''; statsEl.innerHTML = ''; dfRenderOverlaySvg(); return; }
@@ -5203,7 +5203,7 @@
         document.getElementById('dfCancelPlanUploadBtn')?.addEventListener('click', () => { document.getElementById('dfPlanUploadModal').hidden = true; dfPendingPlanFile = null; });
 
         document.getElementById('dfDrawingFile').addEventListener('change', async e => {
-            if (!dfCanManagePlanAndPin()) { e.target.value = ''; alert('Chỉ người có quyền Quản lý Mặt bằng mới được tải mặt bằng lên.'); return; }
+            if (!dfCanChangePlan()) { e.target.value = ''; alert('Chỉ Admin mới được tải mặt bằng lên.'); return; }
             const f = e.target.files[0]; if (!f) return;
             const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
             dfPendingPlanFile = { file: f, isPdf, pdfDoc: null };
@@ -5761,6 +5761,9 @@
             statusEl.style.color = isLoggedIn ? '#34d399' : 'var(--text-muted)';
         }
         // Giữ nguyên nút trên thanh công cụ như giao diện gốc, chỉ khóa thao tác khi là Khách
+        // Đổi ảnh mặt bằng / Mặt bằng mẫu: chỉ Admin
+        [document.getElementById('ntbcLocalPlanInput')?.parentElement, document.getElementById('ntbcSamplePlanBtn')]
+            .forEach(el => { if (el) el.style.display = dfCanChangePlan() ? '' : 'none'; });
         if (logoutBtn) { logoutBtn.hidden = false; logoutBtn.disabled = !isLoggedIn; logoutBtn.style.opacity = isLoggedIn ? '1' : '0.6'; }
         if (loginBtn) loginBtn.hidden = false;
         if (inp) inp.hidden = false;
@@ -6737,6 +6740,7 @@
 
         document.getElementById('ntbcLocalPlanInput')?.addEventListener('change', async e => {
             const f = e.target.files[0]; if (!f) return;
+            if (!dfCanChangePlan()) { e.target.value = ''; alert('Chỉ Admin mới được thay đổi mặt bằng.'); return; }
             try {
                 const c = await dfCompressImage(f, 1600, 0.8);
                 ntbcState.localPlan = { id: '__local__', name: f.name.replace(/\.[^.]+$/, ''), url: c.dataUrl, width: c.width, height: c.height };
@@ -6747,7 +6751,10 @@
             e.target.value = '';
         });
 
-        document.getElementById('ntbcSamplePlanBtn')?.addEventListener('click', ntbcBuildSamplePlan);
+        document.getElementById('ntbcSamplePlanBtn')?.addEventListener('click', () => {
+            if (!dfCanChangePlan()) { alert('Chỉ Admin mới được thay đổi mặt bằng.'); return; }
+            ntbcBuildSamplePlan();
+        });
         document.getElementById('ntbcFsBtn')?.addEventListener('click', () => ntbcToggleFullscreen());
         document.getElementById('ntbcToolbarFsBtn')?.addEventListener('click', () => ntbcToggleFullscreen());
         document.getElementById('ntbcClearPinsBtn')?.addEventListener('click', () => {
