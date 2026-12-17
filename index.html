@@ -418,7 +418,6 @@
             }
         }
 
-        /* ===== Tuỳ chỉnh font chữ / cỡ chữ (để chụp màn hình dễ đọc) ===== */
         button, input, select, textarea {
             font-family: inherit;
             font-size: calc(13.3333px * var(--fs-scale, 1));
@@ -791,7 +790,6 @@
             background: var(--card-soft);
         }
 
-        /* Modal Defect */
         .df-modal {
             position: fixed;
             inset: 0;
@@ -1084,7 +1082,6 @@
             pointer-events: none;
         }
 
-        /* ================= MOBILE APP UX CHO TAB DEFECT ================= */
         .df-mobile-cards {
             display: none;
         }
@@ -1360,7 +1357,6 @@
             }
         }
 
-        /* Bảng chọn màu theo nhà thầu trong tab Defect */
         .df-contractor-colors-bar {
             display: flex;
             align-items: center;
@@ -1412,7 +1408,6 @@
             margin-left: 1px;
         }
 
-        /* Bảng chọn màu dạng Theme Colors & Standard Colors */
         #dfColorPickerPopover {
             position: fixed;
             z-index: 1550;
@@ -1532,7 +1527,6 @@
             opacity: 0.78;
         }
 
-        /* Print PDF cho Defect (Giữ nguyên màu sắc khi xuất PDF) */
         #dfPrintRoot { display: none; }
         @media print {
             * {
@@ -1690,7 +1684,6 @@
             }
         }
 
-        /* ===== CHẾ ĐỘ FULL MÀN HÌNH MẶT BẰNG DEFECT ===== */
         .defect-viewport.is-fullscreen {
             position: fixed !important;
             inset: 0 !important;
@@ -1782,7 +1775,6 @@
             top: 58px;
         }
 
-        /* ===== HOVER PREVIEW & CLICK LIGHTBOX PHÓNG TO ẢNH DEFECT ===== */
         .df-thumb,
         .df-thumbs-row img,
         .df-card-thumb[src] {
@@ -1919,7 +1911,7 @@
             transition: transform 0.08s ease-out;
             pointer-events: none;
         }
-    
+
         /* ================= STYLES CHO TAB NHÀ THẦU BÁO CÁO & BÁNH XE CÔNG TÁC ================= */
         .cr-tasks-preview {
             display: flex;
@@ -1945,33 +1937,52 @@
             border: 1px solid var(--border-color);
             color: var(--text-main);
         }
-        .cr-pin {
-            position: absolute;
-            transform: translate(-50%, -100%) scale(var(--inv, 1));
-            transform-origin: 50% 100%;
-            pointer-events: auto;
-            color: #fff;
-            border: 2px solid #fff;
-            border-radius: 999px;
-            padding: 3px 9px;
+        .cr-task-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
             font-size: 11px;
             font-weight: 800;
+            color: #fff;
+            flex-shrink: 0;
+        }
+        .cr-legend-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            width: 100%;
+            padding: 3px 0;
+        }
+        .cr-pin {
+            position: absolute;
+            transform: translate(-50%, -50%) scale(var(--inv, 1));
+            transform-origin: 50% 50%;
+            pointer-events: auto;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            border: 2px solid #fff;
+            font-size: 11px;
+            font-weight: 900;
+            line-height: 1;
             cursor: pointer;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
             white-space: nowrap;
         }
-        .cr-pin::after {
-            content: "";
-            position: absolute;
-            left: 50%;
-            bottom: -6px;
-            transform: translateX(-50%);
-            border-width: 6px 5px 0 5px;
-            border-style: solid;
-            border-color: #fff transparent transparent transparent;
-        }
         .cr-pin.st-done {
-            box-shadow: 0 0 0 2px #10b981, 0 3px 10px rgba(0, 0, 0, 0.45);
+            box-shadow: 0 0 0 2px #10b981, 0 2px 6px rgba(0, 0, 0, 0.55);
+        }
+        .cr-pin.st-prog {
+            box-shadow: 0 0 0 2px #f59e0b, 0 2px 6px rgba(0, 0, 0, 0.55);
         }
         #crStage {
             position: absolute;
@@ -2325,9 +2336,7 @@
 
 <!-- ================= TAB 3: DASHBOARD TỔNG QUAN ================= -->
 <div id="viewDashboard" class="section-view">
-    <div id="dashboardContainer" class="dashboard-container">
-        <!-- Dữ liệu chi tiết theo tháp, nhà thầu, hạng mục -->
-    </div>
+    <div id="dashboardContainer" class="dashboard-container"></div>
 </div>
 
 <!-- ================= TAB 4: TIẾN ĐỘ GIAO NHÀ ================= -->
@@ -2665,7 +2674,6 @@
     </div>
 </div>
 
-<!-- KHUNG IN PDF DEFECT -->
 <!-- ================= TAB 7: NHÀ THẦU BÁO CÁO (BÁNH XE CÔNG TÁC) ================= -->
 <div id="viewContractorReport" class="section-view">
     <div class="df-auth-bar">
@@ -2687,12 +2695,20 @@
             <button type="button" class="df-tool-btn active" id="crToolPan" data-crtool="pan">✋ Xem</button>
             <button type="button" class="df-tool-btn" id="crToolPin" data-crtool="wheel">🎯 Ghim công tác (Bánh xe)</button>
         </div>
+        <button type="button" id="crFullscreenBtn" class="defect-btn" title="Phóng to mặt bằng toàn màn hình">⛶ Full màn</button>
         <button type="button" id="crClearLocalBtn" class="defect-btn danger" style="padding:8px 12px;" title="Xóa các điểm ghim của mặt bằng hiện tại">🗑️ Xóa ghim MB</button>
     </div>
 
     <div id="crTasksPreview" class="cr-tasks-preview"></div>
 
     <div id="crViewport" class="defect-viewport">
+        <div class="df-fs-top-bar">
+            <div class="df-fs-floating-tools" style="display:inline-flex;">
+                <button type="button" id="crFsPanBtn" class="active">✋ Xem</button>
+                <button type="button" id="crFsPinBtn">🎯 Bánh xe</button>
+            </div>
+            <button type="button" id="crViewportFsBtn" class="df-fs-btn" title="Phóng to / Thu nhỏ mặt bằng toàn màn hình">⛶ Full màn</button>
+        </div>
         <div id="crStage" hidden>
             <img id="crPlanImg" alt="Bản vẽ mặt bằng" draggable="false">
             <div id="crPins"></div>
@@ -2794,17 +2810,13 @@
 </div>
 
 <div id="dfPrintRoot"></div>
-
-<!-- POPOVER BẢNG CHỌN MÀU NHÀ THẦU -->
 <div id="dfColorPickerPopover" hidden></div>
 
-<!-- KHUNG XEM NHANH KHI RÊ CHUỘT VÀO ẢNH -->
 <div id="dfHoverPreview" aria-hidden="true">
     <img id="dfHoverPreviewImg" src="" alt="Xem trước ảnh">
     <div class="df-hp-tip">🔍 Click vào ảnh để mở toàn màn hình & phóng to</div>
 </div>
 
-<!-- MODAL LIGHTBOX PHÓNG TO ẢNH KHI CLICK -->
 <div id="dfImageLightbox" hidden>
     <div class="df-lb-toolbar">
         <span id="dfLbCaption" class="df-lb-caption">Ảnh hiện trường</span>
@@ -2847,7 +2859,7 @@
         return formatDate(dateStr) === getTodayString();
     }
 
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxsrFExmSYWssb-pu2l1S_7f95_L8G9dAl5hQoVOXkv8feoLz8YlTuPo6W58HFIyHGB/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxyCcHgboPT_7GkmwBmSasx1djZUjZIksK5u0JgdeRPNpPPCI1zWw_WylLE-LQ4MOAh/exec";
 
     const database = {
         "Khối Đế": [
@@ -2972,6 +2984,9 @@
         if (tabName !== 'defect' && typeof dfIsFullscreen !== 'undefined' && dfIsFullscreen) {
             dfToggleFullscreen(false);
         }
+        if (tabName !== 'nhathau_baocao' && typeof crIsFullscreen !== 'undefined' && crIsFullscreen) {
+            crToggleFullscreen(false);
+        }
         const tabs = document.querySelectorAll('.main-tab-btn');
         const views = document.querySelectorAll('.section-view');
         tabs.forEach(btn => btn.classList.remove('active'));
@@ -2998,15 +3013,11 @@
         } else if (tabName === 'defect') {
             dfSyncFromSheet().catch(err => console.error(err));
             setTimeout(() => { dfFitView(); dfRenderAll(); }, 50);
-         } else if (tabName === 'nhathau_baocao') {
+        } else if (tabName === 'nhathau_baocao') {
             if (!dfState.drawings.length) dfSyncFromSheet(true).catch(() => {});
             crSyncAuthUI();
             crRenderAll();
             setTimeout(() => { crFitView(); crRenderAll(); }, 50);
-            if (typeof crRenderAll === 'function') crRenderAll();
-            if (typeof crRenderAll === 'function') crRenderAll();
-
-
         }
     }
 
@@ -3237,7 +3248,11 @@
         initDefectImageZoom();
         initContractorReportModule();
         loadDataFromGoogleSheets();
-        dfSyncFromSheet(true).catch(err => console.error(err));
+        dfSyncFromSheet(true).then(() => {
+            if (document.getElementById('viewContractorReport')?.classList.contains('active')) {
+                crRenderAll();
+            }
+        }).catch(err => console.error(err));
     }
 
     function syncNhanLucToReport() {
@@ -3319,7 +3334,6 @@
     function makeReportKey(parts) {
         return parts.map(value => String(value || '').trim().toLowerCase()).join('\u001f');
     }
-
 
     const CONTRACTOR_BY_CATEGORY = {
         "Nhôm kính": {
@@ -3505,6 +3519,9 @@
             updateTotal();
             syncNhanLucToReport();
             updateDashboardStats();
+            if (document.getElementById('viewContractorReport')?.classList.contains('active')) {
+                crRenderAll();
+            }
             return data;
         })
         .catch(err => { console.error('Lỗi tải dữ liệu:', err); throw err; })
@@ -3643,6 +3660,9 @@
         document.getElementById('nlInputGhiChu').value = '';
         updateTotal();
         updateDashboardStats();
+        if (document.getElementById('viewContractorReport')?.classList.contains('active')) {
+            crRenderTasksPreview();
+        }
     }
 
     function deleteRow(btn, mode) {
@@ -3866,7 +3886,7 @@
         }
     }
 
-    /* ================= MODULE DEFECT (PHÂN QUYỀN TRUY CẬP + ĐỒNG BỘ GOOGLE SHEET) ================= */
+    /* ================= MODULE DEFECT ================= */
     const DF_QUICK = ['Trầy kính', 'Trầy khung nhôm', 'Trầy đá', 'Mẻ cạnh', 'Lòi keo', 'Dính keo', 'Nứt hở', 'Hở khe', 'Dơ bẩn', 'Sơn xấu', 'Tróc sơn', 'Thiếu phụ kiện', 'Làm lại'];
     const DF_STATUS_CLS = { 'Open': 's-open', 'In Progress': 's-prog', 'Closed': 's-done' };
     const DF_STATUS_COLOR = { 'Open': '#ef4444', 'In Progress': '#f59e0b', 'Closed': '#10b981' };
@@ -3967,6 +3987,9 @@
         dfSaveContractorColors();
         dfRenderContractorColorsBar();
         dfRenderAll();
+        if (document.getElementById('viewContractorReport')?.classList.contains('active')) {
+            crRenderAll();
+        }
     }
 
     function dfOpenColorPopover(contractor, anchorBtn) {
@@ -4095,6 +4118,7 @@
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') dfCloseColorPopover();
     });
+
     const DF_TOOL_HINTS = {
         pin: 'Chạm hoặc click vào vị trí có lỗi để đặt ghim điểm',
         circle: 'Chạm hoặc click vào vị trí có lỗi để đặt ghim tròn',
@@ -4140,7 +4164,6 @@
         const numStr = dfPad(d.code);
         return prefix ? `${prefix}-${numStr}` : `#${numStr}`;
     }
-
 
     let dfAuth = { userId: '', userName: '', role: 'viewer', scope: 'ALL' };
     let dfState = { drawings: [], defects: [], currentDrawingId: '', currentTower: '', currentFloor: '' };
@@ -4611,7 +4634,12 @@
             dfSaveLocal();
             dfRenderContractorColorsBar();
             dfRenderAll();
-            requestAnimationFrame(() => dfRenderAll());
+            requestAnimationFrame(() => {
+                dfRenderAll();
+                if (document.getElementById('viewContractorReport')?.classList.contains('active')) {
+                    crRenderAll();
+                }
+            });
             dfSetSyncStatus(`✅ Đã đồng bộ Sheet (${dfState.drawings.length} mặt bằng · ${dfState.defects.length} lỗi)`);
         } catch (err) {
             console.error('Lỗi đồng bộ Defect từ Sheet:', err);
@@ -4856,7 +4884,7 @@
         empty.hidden = !!current;
         stage.hidden = !current;
         const isAdmin = dfCanManagePlanAndPin();
-        document.querySelectorAll('.df-tool-btn').forEach(b => { if (b.dataset.tool !== 'pan') b.disabled = !current || !isAdmin; });
+        document.querySelectorAll('.df-tool-btn').forEach(b => { if (b.dataset.tool && b.dataset.tool !== 'pan') b.disabled = !current || !isAdmin; });
         document.getElementById('dfRotateBtn').disabled = !current || !isAdmin;
         document.getElementById('dfZoomRotate').disabled = !current || !isAdmin;
         document.getElementById('dfDeleteDrawingBtn').disabled = !current || !dfIsSuperAdmin();
@@ -5156,36 +5184,33 @@
         form.elements.category.value = initCat;
         updateDefectContractorDropdown(initCat, autoTower, base.contractor || '');
         const autoPrefix = [autoTower, autoFloor].filter(Boolean).join(' - ');
-        form.elements.area.value = base.area || (isNew && autoPrefix ? `${autoPrefix} - ` : '');
+        form.elements.area.value = base.area || (autoPrefix ? `${autoPrefix} - ` : '');
         form.elements.description.value = base.description || '';
         form.elements.note.value = base.note || '';
 
-        form.elements.status.disabled = isViewer;
-        form.elements.deadline.disabled = !isAdmin;
-        const calBtnEl = document.getElementById('dfDeadlineCalBtn');
-        if (calBtnEl) calBtnEl.disabled = !isAdmin;
-        form.elements.category.disabled = !isAdmin;
-        form.elements.contractor.disabled = !isAdmin;
-        form.elements.area.disabled = !isAdmin;
-        form.elements.description.disabled = !isAdmin;
-        document.getElementById('dfQuickTags').style.display = isAdmin ? 'flex' : 'none';
-        document.getElementById('dfActionsBefore').style.display = isAdmin ? 'flex' : 'none';
+        const lockEl = (el, locked) => {
+            if (!el) return;
+            el.classList.toggle('df-locked-field', locked);
+            el.querySelectorAll('input, select, textarea, button').forEach(ctrl => {
+                ctrl.disabled = locked;
+            });
+        };
 
-        document.getElementById('dfActionsAfter').style.display = (isAdmin || isCloser) ? 'flex' : 'none';
-        form.elements.note.disabled = isViewer;
+        lockEl(document.getElementById('dfFieldCatContractor'), !isAdmin);
+        lockEl(document.getElementById('dfFieldArea'), !isAdmin);
+        lockEl(document.getElementById('dfFieldDescription'), !isAdmin);
+        lockEl(document.getElementById('dfFieldDeadline'), !isAdmin);
+        lockEl(document.getElementById('dfFieldBefore'), !isAdmin);
+        lockEl(document.getElementById('dfFieldStatus'), !isAdmin && !isCloser);
+        lockEl(document.getElementById('dfFieldAfter'), !isAdmin && !isCloser);
 
         document.getElementById('dfDeleteBtn').hidden = isNew || !isSuperAdmin;
         document.getElementById('dfRepinBtn').hidden = isNew || !isAdmin;
-        const saveBtn = document.getElementById('dfSaveBtn');
-        saveBtn.hidden = isViewer;
-        saveBtn.textContent = isCloser ? '📸 Lưu Ảnh Đóng Lỗi' : 'Lưu Defect';
+        document.getElementById('dfSaveBtn').hidden = isViewer;
 
-        dfRenderModalPhotos();
         dfSyncQuickTags();
+        dfRenderModalPhotos();
         document.getElementById('dfModal').hidden = false;
-        if (isAdmin && (base.pinType || 'pin') === 'text') {
-            setTimeout(() => form.elements.description.focus(), 50);
-        }
     }
 
     window.dfOpenDefect = function(uid) {
@@ -5193,1222 +5218,1207 @@
         if (d) dfOpenForm(d, false);
     };
 
-    function initDefectModule() {
-        dfLoadLocal();
-        dfLoadContractorColors();
-        dfRenderContractorColorsBar();
-        document.getElementById('dfFullscreenBtn')?.addEventListener('click', () => dfToggleFullscreen());
-        document.getElementById('dfToolbarFullscreenBtn')?.addEventListener('click', () => dfToggleFullscreen());
-        document.querySelectorAll('.df-fs-tool').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const tool = btn.dataset.tool;
-                dfSetTool(dfActiveTool === tool && tool !== 'pan' ? 'pan' : tool);
+    function dfCloseModal() {
+        dfStopCamera();
+        document.getElementById('dfModal').hidden = true;
+        dfEditing = null;
+    }
+
+    let dfCamStream = null;
+    let dfCamFacingMode = 'environment';
+    let dfCamTargetSide = 'Before';
+
+    function dfStopCamera() {
+        if (dfCamStream) {
+            dfCamStream.getTracks().forEach(t => t.stop());
+            dfCamStream = null;
+        }
+        const video = document.getElementById('dfCamVideo');
+        if (video) video.srcObject = null;
+        const modal = document.getElementById('dfCamModal');
+        if (modal) modal.hidden = true;
+    }
+
+    async function dfOpenLiveCamera(side) {
+        if (!dfEditing) return;
+        const dr = dfState.drawings.find(x => x.id === dfEditing.base.drawingId);
+        const inScope = dfHasScopeAccess(dr ? dr.name : '', dfEditing.base.area, dfEditing.base.contractor);
+        if (!inScope) {
+            alert('Lỗi này nằm ngoài phạm vi quyền của tài khoản bạn.');
+            return;
+        }
+        if (side === 'Before' && !dfCanManagePlanAndPin()) {
+            alert('Chỉ Admin / Quản lý mặt bằng mới được chụp ảnh trước xử lý.');
+            return;
+        }
+        if (side === 'After' && !dfCanCloseDefect()) {
+            alert('Bạn không có quyền chụp ảnh đóng lỗi.');
+            return;
+        }
+        dfCamTargetSide = side;
+        const modal = document.getElementById('dfCamModal');
+        const video = document.getElementById('dfCamVideo');
+        const title = document.getElementById('dfCamTitle');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            const fallbackInput = document.getElementById(side === 'Before' ? 'dfCaptureBefore' : 'dfCaptureAfter');
+            fallbackInput?.click();
+            return;
+        }
+        title.textContent = side === 'Before' ? '📷 Chụp ảnh trước xử lý' : '📸 Chụp ảnh sau khắc phục (Đóng lỗi)';
+        modal.hidden = false;
+        if (dfCamStream) {
+            dfCamStream.getTracks().forEach(t => t.stop());
+            dfCamStream = null;
+        }
+        try {
+            dfCamStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: dfCamFacingMode }, width: { ideal: 1280 }, height: { ideal: 960 } },
+                audio: false
             });
-        });
-        document.addEventListener('keydown', e => {
-            if (e.key === 'Escape' && dfIsFullscreen && document.getElementById('dfModal')?.hidden) {
-                dfToggleFullscreen(false);
+            video.srcObject = dfCamStream;
+        } catch (err) {
+            try {
+                dfCamStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                video.srcObject = dfCamStream;
+            } catch (err2) {
+                dfStopCamera();
+                alert('Không thể mở camera trực tiếp (' + (err2.message || 'bị từ chối quyền') + '). Bạn có thể dùng nút "Chọn từ thư viện".');
             }
-        });
-        window.addEventListener('resize', () => {
-            if (dfIsFullscreen) {
-                dfFitView();
-                dfRenderOverlaySvg();
+        }
+    }
+
+    function dfSnapPhoto() {
+        const video = document.getElementById('dfCamVideo');
+        if (!video || !video.videoWidth || !dfEditing) return;
+        const maxSide = dfCamTargetSide === 'Before' ? 1280 : 1024;
+        const quality = dfCamTargetSide === 'Before' ? 0.72 : 0.68;
+        const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        if (dfCamTargetSide === 'Before') {
+            dfEditing.photosBefore.push(dataUrl);
+        } else {
+            dfEditing.photosAfter.push(dataUrl);
+        }
+        dfRenderModalPhotos();
+        dfStopCamera();
+    }
+
+    function dfHandlePhotoFiles(files, side) {
+        if (!files || !files.length || !dfEditing) return;
+        const dr = dfState.drawings.find(x => x.id === dfEditing.base.drawingId);
+        const inScope = dfHasScopeAccess(dr ? dr.name : '', dfEditing.base.area, dfEditing.base.contractor);
+        if (!inScope) {
+            alert('Lỗi này nằm ngoài phạm vi quyền của tài khoản bạn.');
+            return;
+        }
+        if (side === 'Before' && !dfCanManagePlanAndPin()) {
+            alert('Chỉ Admin / Quản lý mặt bằng mới được thêm ảnh trước xử lý.');
+            return;
+        }
+        if (side === 'After' && !dfCanCloseDefect()) {
+            alert('Bạn không có quyền thêm ảnh khắc phục.');
+            return;
+        }
+        const maxSide = side === 'Before' ? 1280 : 1024;
+        const quality = side === 'Before' ? 0.72 : 0.68;
+        Promise.all(Array.from(files).map(f => dfCompressImage(f, maxSide, quality))).then(list => {
+            if (side === 'Before') dfEditing.photosBefore.push(...list.map(x => x.dataUrl));
+            else dfEditing.photosAfter.push(...list.map(x => x.dataUrl));
+            dfRenderModalPhotos();
+        }).catch(err => alert(err.message));
+    }
+
+    async function dfRenderPdfToDataUrl(file, pageNum) {
+        if (!window.pdfjsLib) throw new Error('Thư viện đọc PDF chưa tải xong');
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        const safePage = Math.min(Math.max(1, Number(pageNum) || 1), pdf.numPages);
+        const page = await pdf.getPage(safePage);
+        const rawVp = page.getViewport({ scale: 1 });
+        const targetMax = 1600;
+        const scale = Math.min(2.0, targetMax / Math.max(rawVp.width, rawVp.height));
+        const vp = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(vp.width);
+        canvas.height = Math.round(vp.height);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        return {
+            dataUrl: canvas.toDataURL('image/jpeg', 0.78),
+            width: canvas.width,
+            height: canvas.height,
+            numPages: pdf.numPages
+        };
+    }
+
+    function dfPopulatePlanUploadFloorSelects(tower) {
+        const floors = dfGetFloorsForTower(tower || 'Tháp A');
+        const singleSel = document.getElementById('dfPlanSingleFloorSelect');
+        const fromSel = document.getElementById('dfPlanFromFloorSelect');
+        const toSel = document.getElementById('dfPlanToFloorSelect');
+        const optsHtml = floors.map(fl => `<option value="${escAttr(fl)}">${esc(fl)}</option>`).join('');
+        if (singleSel) {
+            singleSel.innerHTML = optsHtml;
+            if (dfState.currentFloor && floors.includes(dfState.currentFloor)) {
+                singleSel.value = dfState.currentFloor;
             }
-        });
+        }
+        if (fromSel) {
+            fromSel.innerHTML = optsHtml;
+            fromSel.value = floors[0] || '';
+        }
+        if (toSel) {
+            toSel.innerHTML = optsHtml;
+            toSel.value = floors[floors.length - 1] || '';
+        }
+    }
+
+    function dfClosePlanUploadModal() {
+        const m = document.getElementById('dfPlanUploadModal');
+        if (m) m.hidden = true;
+        dfPendingPlanFile = null;
+        const fileInp = document.getElementById('dfDrawingFile');
+        if (fileInp) fileInp.value = '';
+    }
+
+    async function dfOpenPlanUploadModal(file) {
+        if (!file) return;
+        dfPendingPlanFile = { file, numPages: 1 };
+        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+        if (isPdf && window.pdfjsLib) {
+            try {
+                const buf = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+                dfPendingPlanFile.numPages = pdf.numPages;
+            } catch (e) {}
+        }
+
+        const baseName = file.name.replace(/\.[^.]+$/, '');
+        const towerSel = document.getElementById('dfPlanTowerSelect');
+        const typeSel = document.getElementById('dfPlanTypeSelect');
+        const nameInp = document.getElementById('dfPlanNameInput');
+        const singleWrap = document.getElementById('dfPlanSingleFloorWrap');
+        const typicalWrap = document.getElementById('dfPlanTypicalFloorsWrap');
+        const pdfWrap = document.getElementById('dfPlanPdfPagesWrap');
+        const pdfTotal = document.getElementById('dfPlanPdfTotal');
+        const pdfPagesInp = document.getElementById('dfPlanPdfPagesInput');
+
+        const allowedTowers = dfGetAllowedTowers();
+        const detectedTower = dfTowerDisplayFromToken(dfExtractTower(baseName));
+        const defaultTower = (dfState.currentTower && allowedTowers.includes(dfState.currentTower))
+            ? dfState.currentTower
+            : ((detectedTower && allowedTowers.includes(detectedTower)) ? detectedTower : (allowedTowers[0] || 'Tháp A'));
+
+        if (towerSel) {
+            towerSel.innerHTML = allowedTowers.map(t => `<option value="${escAttr(t)}">${esc(t)}</option>`).join('');
+            towerSel.value = defaultTower;
+        }
+        dfPopulatePlanUploadFloorSelects(defaultTower);
+
+        const looksTypical = /điển hình|dien hinh|typical/i.test(baseName);
+        if (typeSel) typeSel.value = looksTypical ? 'typical' : 'single';
+        if (nameInp) nameInp.value = baseName;
+
+        const syncTypeUI = () => {
+            const isTyp = typeSel && typeSel.value === 'typical';
+            if (singleWrap) singleWrap.hidden = isTyp;
+            if (typicalWrap) typicalWrap.hidden = !isTyp;
+        };
+        if (typeSel) typeSel.onchange = syncTypeUI;
+        if (towerSel) {
+            towerSel.onchange = () => {
+                dfPopulatePlanUploadFloorSelects(towerSel.value);
+            };
+        }
+        syncTypeUI();
+
+        if (pdfWrap) {
+            pdfWrap.hidden = !isPdf;
+            if (pdfTotal) pdfTotal.textContent = String(dfPendingPlanFile.numPages);
+            if (pdfPagesInp) pdfPagesInp.value = '1';
+        }
+
+        document.getElementById('dfPlanUploadModal').hidden = false;
+    }
+
+    async function dfSubmitPlanUpload(e) {
+        e.preventDefault();
+        if (!dfCanManagePlanAndPin() || !dfPendingPlanFile) return;
+
+        const { file, numPages } = dfPendingPlanFile;
+        const planName = (document.getElementById('dfPlanNameInput')?.value || '').trim() || file.name.replace(/\.[^.]+$/, '');
+        const planType = document.getElementById('dfPlanTypeSelect')?.value || 'single';
+        const tower = document.getElementById('dfPlanTowerSelect')?.value || 'Tháp A';
+        const singleFloor = document.getElementById('dfPlanSingleFloorSelect')?.value || '';
+        const fromFloor = document.getElementById('dfPlanFromFloorSelect')?.value || '';
+        const toFloor = document.getElementById('dfPlanToFloorSelect')?.value || '';
+        const customFloorsRaw = (document.getElementById('dfPlanTypicalFloorsInput')?.value || '').trim();
+        const isTypical = planType === 'typical';
+
+        let applicableFloors = [];
+        let floorsText = '';
+        if (isTypical) {
+            const rangeFloors = dfBuildRangeFloors(fromFloor, toFloor);
+            const extraFloors = customFloorsRaw ? dfParseFloorList(customFloorsRaw, tower) : [];
+            const mergedSet = new Set(customFloorsRaw && (!fromFloor || !toFloor) ? extraFloors : [...rangeFloors, ...extraFloors]);
+            applicableFloors = Array.from(mergedSet).sort((a, b) => Number(a.replace(/\D/g, '')) - Number(b.replace(/\D/g, '')));
+            floorsText = applicableFloors.length
+                ? (applicableFloors.length > 4 ? `${applicableFloors[0]} – ${applicableFloors[applicableFloors.length - 1]} (${applicableFloors.length} tầng)` : applicableFloors.join(', '))
+                : 'Tất cả tầng';
+        } else {
+            floorsText = singleFloor;
+        }
+
+        if (!dfHasScopeAccess(`${tower} ${planName} ${floorsText}`, `${tower} ${floorsText}`, '')) {
+            alert('Mặt bằng này nằm ngoài phạm vi phân quyền của bạn.');
+            return;
+        }
+
+        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+        let pagesToLoad = [1];
+        if (isPdf) {
+            const rawPages = (document.getElementById('dfPlanPdfPagesInput')?.value || '1').trim().toLowerCase();
+            if (rawPages === 'all' || rawPages === 'tatca') {
+                pagesToLoad = Array.from({ length: numPages }, (_, i) => i + 1);
+            } else {
+                const parsed = rawPages.split(/[,;]+/).map(s => Number(s.trim())).filter(n => n >= 1 && n <= numPages);
+                pagesToLoad = parsed.length ? Array.from(new Set(parsed)) : [1];
+            }
+        }
+
+        const btn = document.getElementById('dfConfirmPlanUploadBtn');
+        if (btn) { btn.disabled = true; btn.textContent = 'Đang xử lý...'; }
+
+        try {
+            const createdDrawings = [];
+            for (const pg of pagesToLoad) {
+                const rendered = isPdf
+                    ? await dfRenderPdfToDataUrl(file, pg)
+                    : await dfCompressImage(file, 1600, 0.78);
+                const suffix = pagesToLoad.length > 1 ? ` (Trang ${pg})` : '';
+                const newDr = {
+                    id: 'dr_' + dfUid(),
+                    name: planName + suffix,
+                    tower,
+                    floor: isTypical ? '' : singleFloor,
+                    isTypical,
+                    applicableFloors,
+                    floorsText,
+                    url: rendered.dataUrl,
+                    width: rendered.width,
+                    height: rendered.height,
+                    updatedAt: getTodayString()
+                };
+                dfState.drawings.push(newDr);
+                createdDrawings.push(newDr);
+            }
+
+            const firstNew = createdDrawings[0];
+            dfState.currentTower = tower;
+            dfState.currentFloor = isTypical ? (applicableFloors[0] || '') : singleFloor;
+            dfState.currentDrawingId = firstNew.id;
+            dfView.key = '';
+            dfSaveLocal();
+            dfClosePlanUploadModal();
+            dfRenderAll();
+
+            for (const drObj of createdDrawings) {
+                await dfPushToSheet('upsert_drawing', { drawing: drObj, defects: [] });
+            }
+        } catch (err) {
+            alert('Lỗi tải mặt bằng: ' + (err.message || err));
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = 'Lưu & Tải Lên'; }
+        }
+    }
+
+    function dfHandleDrawingUpload(e) {
+        if (!dfCanManagePlanAndPin()) {
+            alert('Chỉ người có quyền Quản lý Mặt bằng mới được tải mặt bằng lên.');
+            e.target.value = '';
+            return;
+        }
+        const f = e.target.files[0];
+        if (!f) return;
+        dfOpenPlanUploadModal(f);
+    }
+
+    function dfPrintDefect() {
+        const current = dfState.drawings.find(d => d.id === dfState.currentDrawingId) || dfState.drawings[0];
+        const items = current ? dfGetPlanFilteredDefects(current) : dfState.defects;
+        const floorNote = dfState.currentFloor ? ` · ${dfState.currentFloor}` : '';
+        const coFilter = (document.getElementById('dfFilterContractor')?.value || '').trim();
+        const stFilter = (document.getElementById('dfFilterStatus')?.value || '').trim();
+        const filterNote = [coFilter ? `NT: ${coFilter}` : '', stFilter ? `TT: ${stFilter}` : ''].filter(Boolean).join(' · ');
+
+        const activeContractors = Array.from(new Set(items.map(d => String(d.contractor || '').trim().toUpperCase()).filter(Boolean)));
+        const legendHtml = activeContractors.length
+            ? `<div class="df-print-legend">` + activeContractors.map(co => {
+                const bg = dfGetContractorColor(co);
+                const fg = dfGetContrastText(bg);
+                return `<span class="df-print-legend-item" style="background:${bg};color:${fg};border-color:${bg};">${esc(co)}</span>`;
+            }).join('') + `</div>`
+            : '';
+
+        const mapHtml = current ? `
+            <div class="df-print-map">
+                <img src="${current.url}" alt="">
+                ${items.filter(d => d.x !== '' && d.x !== null && d.x !== undefined && !isNaN(Number(d.x))).map(d => {
+                    const type = d.pinType || 'pin';
+                    const bg = dfGetContractorColor(d.contractor, d.status);
+                    const fg = dfGetContrastText(bg);
+                    const codeTxt = dfPad(d.code);
+                    if (type === 'circle') {
+                        return `<div class="df-print-pin pin-circle" style="left:${+d.x}%;top:${+d.y}%;background:${bg};color:${fg};">${codeTxt}</div>`;
+                    }
+                    if (type === 'text') {
+                        return `<div class="df-print-text-tag" style="left:${+d.x}%;top:${+d.y}%;background:${dfHexToRgba(bg, 0.2)};border-color:${bg};color:#0f172a;">#${codeTxt}: ${esc(d.description || '')}</div>`;
+                    }
+                    const lx = (type === 'arrow' && d.x2 != null) ? +d.x2 : ((type === 'rect' || type === 'line') ? Math.min(Number(d.x), Number(d.x2 ?? d.x)) : +d.x);
+                    const ly = (type === 'arrow' && d.y2 != null) ? +d.y2 : ((type === 'rect' || type === 'line') ? Math.min(Number(d.y), Number(d.y2 ?? d.y)) : +d.y);
+                    return `<div class="df-print-pin" style="left:${lx}%;top:${ly}%;background:${bg};color:${fg};">${codeTxt}</div>`;
+                }).join('')}
+            </div>` : '';
+
+        const statusBadgeStyle = st => {
+            if (st === 'Closed') return 'background:#d1fae5;color:#065f46;border:1px solid #10b981;';
+            if (st === 'In Progress') return 'background:#fef3c7;color:#92400e;border:1px solid #f59e0b;';
+            return 'background:#fee2e2;color:#991b1b;border:1px solid #ef4444;';
+        };
+
+        const photoCards = items.filter(d => (d.photosBefore && d.photosBefore.length) || (d.photosAfter && d.photosAfter.length));
+        const photosSectionHtml = photoCards.length ? `
+            <div class="df-print-photos-section">
+                <div class="df-print-photos-title">ẢNH HIỆN TRƯỜNG TRƯỚC & SAU KHẮC PHỤC (${photoCards.length} lỗi có ảnh)</div>
+                <div class="df-print-photos-grid">
+                    ${photoCards.map(d => {
+                        const coBg = dfGetContractorColor(d.contractor, d.status);
+                        const coFg = dfGetContrastText(coBg);
+                        const befores = (d.photosBefore || []).map((src, idx) =>
+                            `<div class="df-print-photo-item"><img src="${src}" alt=""><span>Trước xử lý #${idx + 1}</span></div>`
+                        ).join('');
+                        const afters = (d.photosAfter || []).map((src, idx) =>
+                            `<div class="df-print-photo-item"><img src="${src}" alt=""><span>Sau khắc phục #${idx + 1}</span></div>`
+                        ).join('');
+                        return `<div class="df-print-photo-card" style="border-left:4px solid ${coBg};">
+                            <div class="df-print-photo-card-head">
+                                <span><strong>${esc(dfFormatDefectLabel(d, current))}</strong> · ${esc(d.area || '')}</span>
+                                <span class="df-print-badge" style="background:${coBg};color:${coFg};">${esc(d.contractor || d.category)} · ${esc(d.status)}</span>
+                            </div>
+                            <div class="df-print-photo-card-desc"><strong>Lỗi:</strong> ${esc(d.description || '—')}${d.note ? ` | <strong>Ghi chú:</strong> ${esc(d.note)}` : ''}</div>
+                            <div class="df-print-photo-imgs">${befores}${afters}</div>
+                        </div>`;
+                    }).join('')}
+                </div>
+            </div>` : '';
+
+        document.getElementById('dfPrintRoot').innerHTML = `
+            <h2 style="margin:0 0 4px 0;color:#0f172a;">BÁO CÁO DEFECT CÔNG TRƯỜNG</h2>
+            <p style="margin:0 0 10px 0;font-size:12px;color:#475569;">Mặt bằng: ${esc(current ? current.name : 'Tất cả')}${esc(floorNote)} · Ngày xuất: ${getTodayString()}${filterNote ? ' · ' + esc(filterNote) : ''}</p>
+            ${legendHtml}
+            ${mapHtml}
+            <table class="df-print-table">
+                <thead>
+                    <tr><th>Mã</th><th>Trạng thái</th><th>Vị trí</th><th>Hạng mục</th><th>Mô tả lỗi</th><th>Nhà thầu</th><th>Hạn</th><th>Ghi chú</th></tr>
+                </thead>
+                <tbody>
+                    ${items.map(d => {
+                        const coBg = dfGetContractorColor(d.contractor, d.status);
+                        const coFg = dfGetContrastText(coBg);
+                        return `<tr>
+                            <td><strong>${esc(dfFormatDefectLabel(d, current))}</strong></td>
+                            <td><span class="df-print-badge" style="${statusBadgeStyle(d.status)}">${esc(d.status)}</span></td>
+                            <td>${esc(d.area)}</td>
+                            <td>${esc(d.category)}</td>
+                            <td>${esc(d.description)}</td>
+                            <td><span class="df-print-badge" style="background:${coBg};color:${coFg};">${esc(d.contractor || '—')}</span></td>
+                            <td>${d.deadline ? formatDate(d.deadline) : '—'}</td>
+                            <td>${esc(d.note || '')}</td>
+                        </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>
+            ${photosSectionHtml}
+        `;
+        window.print();
+    }
+
+    function initDefectModule() {
+        dfLoadContractorColors();
+        dfLoadLocal();
+        dfSyncTowerFloorSelectors();
+        dfRenderContractorColorsBar();
         dfBindTextDateInput(
-            document.getElementById('dfForm')?.elements?.deadline,
+            document.querySelector('#dfForm [name="deadline"]'),
             document.getElementById('dfDeadlineNativePicker'),
             document.getElementById('dfDeadlineCalBtn')
         );
 
-        document.getElementById('dfVerifyBtn').addEventListener('click', dfVerifyAccess);
-        document.getElementById('dfUserIdInput').addEventListener('keydown', e => {
+        document.getElementById('dfVerifyBtn')?.addEventListener('click', dfVerifyAccess);
+        document.getElementById('dfUserIdInput')?.addEventListener('keydown', e => {
             if (e.key === 'Enter') { e.preventDefault(); dfVerifyAccess(); }
         });
-        document.getElementById('dfLogoutBtn').addEventListener('click', dfLogout);
-        document.getElementById('dfSyncNowBtn').addEventListener('click', () => dfSyncFromSheet(false));
+        document.getElementById('dfLogoutBtn')?.addEventListener('click', dfLogout);
+        document.getElementById('dfSyncNowBtn')?.addEventListener('click', () => dfSyncFromSheet(false));
 
-        const coSel = document.getElementById('dfFilterContractor');
-        coSel.innerHTML = '<option value="">Mọi nhà thầu</option>' +
-            ['BẢN VIỆT', 'VIỆT ANH', 'NHẬT KHOA', 'THÁI LONG', 'CAO TRUNG NGHĨA', 'HƯNG GIA TUỆ', 'RIC'].map(n => `<option value="${n}">${n}</option>`).join('');
-        const stSel = document.getElementById('dfFilterStatus');
-        stSel.innerHTML = '<option value="">Mọi trạng thái</option><option value="Open">Open</option><option value="In Progress">In Progress</option><option value="Closed">Closed</option>';
-
-        const qtBox = document.getElementById('dfQuickTags');
-        qtBox.innerHTML = DF_QUICK.map(q => `<button type="button">${q}</button>`).join('');
-        qtBox.addEventListener('click', e => {
-            if (e.target.tagName !== 'BUTTON' || !dfCanManagePlanAndPin()) return;
-            const tag = e.target.textContent;
-            const desc = document.getElementById('dfForm').elements.description;
-            let parts = desc.value.split(/[,;]/).map(s => s.trim()).filter(Boolean);
-            parts = parts.includes(tag) ? parts.filter(p => p !== tag) : [...parts, tag];
-            desc.value = parts.join(', ');
-            dfSyncQuickTags();
-        });
-
-        document.getElementById('dfTowerSelect').addEventListener('change', e => {
+        document.getElementById('dfTowerSelect')?.addEventListener('change', e => {
             dfState.currentTower = e.target.value;
             dfState.currentFloor = '';
+            dfState.currentDrawingId = '';
             dfView.key = '';
             dfSaveLocal();
             dfRenderAll();
         });
-        document.getElementById('dfFloorSelect').addEventListener('change', e => {
+
+        document.getElementById('dfFloorSelect')?.addEventListener('change', e => {
             dfState.currentFloor = e.target.value;
             dfView.key = '';
             dfSaveLocal();
             dfRenderAll();
         });
 
-        function dfRefreshPlanUploadFloorOptions() {
-            const tw = document.getElementById('dfPlanTowerSelect').value;
-            const flSel = document.getElementById('dfPlanSingleFloorSelect');
-            const fromSel = document.getElementById('dfPlanFromFloorSelect');
-            const toSel = document.getElementById('dfPlanToFloorSelect');
-            const floors = dfGetFloorsForTower(tw);
-            const floorOptionsHtml = floors.map(fl => `<option value="${escAttr(fl)}">${esc(fl)}</option>`).join('');
+        const fc = document.getElementById('dfFilterContractor');
+        const fs = document.getElementById('dfFilterStatus');
+        fc.innerHTML = '<option value="">Mọi nhà thầu</option>' + DF_ALL_CONTRACTORS.map(c => `<option>${c}</option>`).join('');
+        fs.innerHTML = '<option value="">Mọi trạng thái</option><option>Open</option><option>In Progress</option><option>Closed</option>';
+        fc.addEventListener('change', dfRenderAll);
+        fs.addEventListener('change', dfRenderAll);
+        document.getElementById('dfFilterSearch').addEventListener('input', dfRenderList);
 
-            flSel.innerHTML = `<option value="">-- Không cố định tầng --</option>` + floorOptionsHtml;
-            if (dfState.currentFloor && floors.includes(dfState.currentFloor)) {
-                flSel.value = dfState.currentFloor;
-            }
-
-            if (fromSel && toSel) {
-                fromSel.innerHTML = floorOptionsHtml;
-                toSel.innerHTML = floorOptionsHtml;
-                if (tw === 'Khối Đế') {
-                    fromSel.value = 'Tầng 1';
-                    toSel.value = 'Tầng 8';
-                } else if (tw === 'Tháp B1') {
-                    fromSel.value = 'Tầng 11';
-                    toSel.value = 'Tầng 37';
-                } else {
-                    fromSel.value = 'Tầng 9';
-                    toSel.value = 'Tầng 37';
-                }
-            }
-        }
-        document.getElementById('dfPlanTowerSelect').addEventListener('change', dfRefreshPlanUploadFloorOptions);
-        document.getElementById('dfPlanTypeSelect').addEventListener('change', e => {
-            const isTyp = e.target.value === 'typical';
-            document.getElementById('dfPlanSingleFloorWrap').hidden = isTyp;
-            document.getElementById('dfPlanTypicalFloorsWrap').hidden = !isTyp;
-            if (isTyp) {
-                const tw = document.getElementById('dfPlanTowerSelect').value;
-                const fromSel = document.getElementById('dfPlanFromFloorSelect');
-                const toSel = document.getElementById('dfPlanToFloorSelect');
-                if (fromSel && toSel && (!fromSel.value || !toSel.value)) {
-                    fromSel.value = tw === 'Khối Đế' ? 'Tầng 1' : (tw === 'Tháp B1' ? 'Tầng 11' : 'Tầng 9');
-                    toSel.value = tw === 'Khối Đế' ? 'Tầng 8' : 'Tầng 37';
-                }
-            }
+        document.getElementById('dfQuickTags').innerHTML = DF_QUICK.map(t => `<button type="button">${t}</button>`).join('');
+        document.getElementById('dfQuickTags').addEventListener('click', e => {
+            const b = e.target.closest('button'); if (!b) return;
+            const ta = document.getElementById('dfForm').elements.description;
+            const parts = ta.value.split(/[,;]/).map(s => s.trim()).filter(Boolean);
+            const i = parts.indexOf(b.textContent);
+            if (i >= 0) parts.splice(i, 1); else parts.push(b.textContent);
+            ta.value = parts.join(', ');
+            dfSyncQuickTags();
         });
-        document.getElementById('dfClosePlanUploadModal').addEventListener('click', () => {
-            dfPendingPlanFile = null;
-            document.getElementById('dfPlanUploadModal').hidden = true;
-        });
-        document.getElementById('dfCancelPlanUploadBtn').addEventListener('click', () => {
-            dfPendingPlanFile = null;
-            document.getElementById('dfPlanUploadModal').hidden = true;
+        document.getElementById('dfForm').elements.description.addEventListener('input', dfSyncQuickTags);
+        document.getElementById('dfForm').elements.category.addEventListener('change', e => {
+            const curTower = (dfEditing && dfEditing.base && dfEditing.base.tower) || dfState.currentTower || '';
+            updateDefectContractorDropdown(e.target.value, curTower);
         });
 
-        document.getElementById('dfDrawingFile').addEventListener('change', async e => {
-            const file = e.target.files[0];
-            e.target.value = '';
-            if (!file) return;
-            if (!dfCanManagePlanAndPin()) {
-                alert('Bạn không có quyền tải mặt bằng lên.');
-                return;
-            }
-            dfPendingPlanFile = file;
-            const defaultName = file.name.replace(/\.\w+$/, '');
-            const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-            document.getElementById('dfPlanNameInput').value = defaultName;
-            document.getElementById('dfPlanTypeSelect').value = /điển hình|dien hinh|typical/i.test(defaultName) ? 'typical' : 'single';
-            document.getElementById('dfPlanTypicalFloorsInput').value = '';
-
-            const allowedTowers = dfGetAllowedTowers();
-            const twSel = document.getElementById('dfPlanTowerSelect');
-            twSel.innerHTML = allowedTowers.map(t => `<option value="${escAttr(t)}">${esc(t)}</option>`).join('');
-            twSel.value = dfState.currentTower && allowedTowers.includes(dfState.currentTower) ? dfState.currentTower : allowedTowers[0];
-            dfRefreshPlanUploadFloorOptions();
-
-            const isTyp = document.getElementById('dfPlanTypeSelect').value === 'typical';
-            document.getElementById('dfPlanSingleFloorWrap').hidden = isTyp;
-            document.getElementById('dfPlanTypicalFloorsWrap').hidden = !isTyp;
-
-            const pdfWrap = document.getElementById('dfPlanPdfPagesWrap');
-            if (isPdf && window.pdfjsLib) {
-                const buf = await file.arrayBuffer();
-                const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-                document.getElementById('dfPlanPdfTotal').textContent = pdf.numPages;
-                document.getElementById('dfPlanPdfPagesInput').value = '1';
-                pdfWrap.hidden = pdf.numPages <= 1;
-            } else {
-                pdfWrap.hidden = true;
-            }
-
-            document.getElementById('dfPlanUploadModal').hidden = false;
-        });
-
-        document.getElementById('dfPlanUploadForm').addEventListener('submit', async e => {
-            e.preventDefault();
-            if (!dfPendingPlanFile || !dfCanManagePlanAndPin()) return;
-
-            const file = dfPendingPlanFile;
-            const rawName = document.getElementById('dfPlanNameInput').value.trim();
-            if (!rawName) {
-                alert('Vui lòng nhập tên mặt bằng.');
-                return;
-            }
-            const isTypical = document.getElementById('dfPlanTypeSelect').value === 'typical';
-            const tower = document.getElementById('dfPlanTowerSelect').value;
-            const singleFloor = document.getElementById('dfPlanSingleFloorSelect').value;
-            const fromFloor = document.getElementById('dfPlanFromFloorSelect')?.value || '';
-            const toFloor = document.getElementById('dfPlanToFloorSelect')?.value || '';
-            const extraFloorsStr = document.getElementById('dfPlanTypicalFloorsInput').value.trim();
-
-            let applicableFloors = [];
-            let floorsSummaryText = singleFloor;
-            if (isTypical) {
-                const rangeFloors = dfBuildRangeFloors(fromFloor, toFloor);
-                const extraFloors = dfParseFloorList(extraFloorsStr, tower);
-                const mergedSet = new Set([...rangeFloors, ...extraFloors]);
-                applicableFloors = Array.from(mergedSet).sort((a, b) => Number(a.replace(/\D/g, '')) - Number(b.replace(/\D/g, '')));
-                floorsSummaryText = applicableFloors.length
-                    ? `${applicableFloors[0]} - ${applicableFloors[applicableFloors.length - 1]}`
-                    : '';
-            } else if (singleFloor) {
-                applicableFloors = [singleFloor];
-            }
-
-            if (isTypical && !applicableFloors.length) {
-                alert('Vui lòng chọn khoảng Từ tầng -> Tới tầng cho mặt bằng điển hình.');
-                return;
-            }
-
-            const confirmBtn = document.getElementById('dfConfirmPlanUploadBtn');
-            confirmBtn.disabled = true;
-            confirmBtn.textContent = 'ĐANG XỬ LÝ...';
-
-            try {
-                const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-                let newDrawings = [];
-                if (isPdf) {
-                    const buf = await file.arrayBuffer();
-                    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-                    const total = pdf.numPages;
-                    const ans = document.getElementById('dfPlanPdfPagesInput').value.trim() || '1';
-                    let pagesToLoad = ans.toLowerCase() === 'all'
-                        ? Array.from({ length: total }, (_, i) => i + 1)
-                        : ans.split(',').map(s => parseInt(s.trim(), 10)).filter(n => n >= 1 && n <= total);
-                    if (!pagesToLoad.length) pagesToLoad = [1];
-
-                    const groupId = 'pdf-' + dfUid();
-                    for (const pageNum of pagesToLoad) {
-                        const page = await pdf.getPage(pageNum);
-                        const origVp = page.getViewport({ scale: 1 });
-                        const scale = Math.min(2.2, 1800 / Math.max(origVp.width, origVp.height));
-                        const vp = page.getViewport({ scale });
-                        const canvas = document.createElement('canvas');
-                        canvas.width = Math.round(vp.width);
-                        canvas.height = Math.round(vp.height);
-                        const ctx = canvas.getContext('2d');
-                        ctx.fillStyle = '#fff';
-                        ctx.fillRect(0, 0, canvas.width, canvas.height);
-                        await page.render({ canvasContext: ctx, viewport: vp }).promise;
-                        newDrawings.push({
-                            id: 'dw-' + dfUid(),
-                            groupId,
-                            pageNum,
-                            totalPages: total,
-                            isPdf: true,
-                            name: total > 1 ? `${rawName} (Trang ${pageNum}/${total})` : rawName,
-                            tower,
-                            floor: isTypical ? '' : singleFloor,
-                            isTypical,
-                            applicableFloors,
-                            floorsText: floorsSummaryText,
-                            url: canvas.toDataURL('image/jpeg', 0.78),
-                            width: canvas.width,
-                            height: canvas.height,
-                            uploadedBy: dfAuth.userId,
-                            updatedAt: getTodayString()
-                        });
-                    }
-                } else {
-                    const { dataUrl, width, height } = await dfCompressImage(file, 1800, 0.78);
-                    newDrawings = [{
-                        id: 'dw-' + dfUid(),
-                        name: rawName,
-                        tower,
-                        floor: isTypical ? '' : singleFloor,
-                        isTypical,
-                        applicableFloors,
-                        floorsText: floorsSummaryText,
-                        url: dataUrl,
-                        width,
-                        height,
-                        uploadedBy: dfAuth.userId,
-                        updatedAt: getTodayString()
-                    }];
-                }
-
-                dfState.drawings.push(...newDrawings);
-                dfState.currentTower = tower;
-                if (!isTypical && singleFloor) dfState.currentFloor = singleFloor;
-                else if (isTypical && applicableFloors.length) dfState.currentFloor = applicableFloors[0];
-                dfState.currentDrawingId = newDrawings[0].id;
-                dfView.key = '';
-                dfSaveLocal();
-                dfRenderAll();
-
-                document.getElementById('dfPlanUploadModal').hidden = true;
-                dfPendingPlanFile = null;
-
-                for (const dw of newDrawings) {
-                    await dfPushToSheet('upsert_drawing', { drawing: dw });
-                }
-            } catch (err) {
-                alert('Đã hiển thị mặt bằng nhưng đồng bộ lên Google Sheet lỗi: ' + err.message);
-            } finally {
-                confirmBtn.disabled = false;
-                confirmBtn.textContent = 'Lưu & Tải Lên';
-            }
-        });
-
+        document.getElementById('dfDrawingFile').addEventListener('change', dfHandleDrawingUpload);
+        document.getElementById('dfPlanUploadForm')?.addEventListener('submit', dfSubmitPlanUpload);
+        document.getElementById('dfClosePlanUploadModal')?.addEventListener('click', dfClosePlanUploadModal);
+        document.getElementById('dfCancelPlanUploadBtn')?.addEventListener('click', dfClosePlanUploadModal);
         document.getElementById('dfDrawingSelect').addEventListener('change', e => {
             dfState.currentDrawingId = e.target.value;
             dfView.key = '';
             dfSaveLocal();
             dfRenderAll();
         });
-
         document.getElementById('dfDeleteDrawingBtn').addEventListener('click', async () => {
             if (!dfIsSuperAdmin()) {
-                alert('Chỉ Admin có phạm vi quyền không giới hạn mới được xoá mặt bằng.');
+                alert('Chỉ Admin Toàn Quyền mới có quyền xoá mặt bằng.');
                 return;
             }
-            const current = dfState.drawings.find(d => d.id === dfState.currentDrawingId);
-            if (!current || !confirm(`Xoá mặt bằng "${current.name}" khỏi hệ thống và Google Sheet?`)) return;
-
-            dfState.drawings = dfState.drawings.filter(d => d.id !== current.id);
+            const cur = dfState.drawings.find(d => d.id === dfState.currentDrawingId);
+            if (!cur) return;
+            if (!dfHasScopeAccess(cur.name, cur.tower || '', '')) {
+                alert('Mặt bằng này nằm ngoài phạm vi quyền của bạn.');
+                return;
+            }
+            if (!confirm(`Xoá mặt bằng "${cur.name}" và các lỗi gắn trên mặt bằng này?`)) return;
+            dfState.drawings = dfState.drawings.filter(d => d.id !== cur.id);
+            dfState.defects = dfState.defects.filter(x => x.drawingId !== cur.id);
             dfState.currentDrawingId = dfState.drawings[0]?.id || '';
             dfView.key = '';
             dfSaveLocal();
             dfRenderAll();
-
             try {
-                await dfPushToSheet('delete_drawing', { drawingId: current.id });
+                await dfPushToSheet('delete_drawing', { drawingId: cur.id });
             } catch (err) {
-                alert('Lỗi khi xoá mặt bằng trên Google Sheet: ' + err.message);
+                alert('Đã xoá local nhưng đồng bộ Sheet lỗi: ' + err.message);
             }
         });
 
-        document.getElementById('dfRotateBtn').addEventListener('click', dfRotateCurrentPlan);
-        document.getElementById('dfZoomRotate').addEventListener('click', dfRotateCurrentPlan);
-
-        document.querySelectorAll('.df-tool-btn').forEach(btn => {
+        document.querySelectorAll('.df-tool-btn, .df-fs-tool').forEach(btn => {
             btn.addEventListener('click', () => {
-                const tool = btn.dataset.tool;
-                dfSetTool(dfActiveTool === tool && tool !== 'pan' ? 'pan' : tool);
+                if (btn.dataset.tool) dfSetTool(btn.dataset.tool);
             });
         });
 
-        const vp = document.getElementById('dfViewport');
-        document.getElementById('dfZoomIn').addEventListener('click', () => dfZoomAt(1.4, vp.clientWidth / 2, vp.clientHeight / 2));
-        document.getElementById('dfZoomOut').addEventListener('click', () => dfZoomAt(1 / 1.4, vp.clientWidth / 2, vp.clientHeight / 2));
-        document.getElementById('dfZoomFit').addEventListener('click', dfFitView);
-
-        const pointers = new Map();
-        let gesture = null;
-        const localPos = e => { const r = vp.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-        const toPercent = p => ({
-            x: +Math.min(100, Math.max(0, (p.x - dfView.tx) / dfView.s / dfView.w * 100)).toFixed(3),
-            y: +Math.min(100, Math.max(0, (p.y - dfView.ty) / dfView.s / dfView.h * 100)).toFixed(3)
+        document.getElementById('dfFullscreenBtn')?.addEventListener('click', () => dfToggleFullscreen());
+        document.getElementById('dfToolbarFullscreenBtn')?.addEventListener('click', () => dfToggleFullscreen());
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && dfIsFullscreen) dfToggleFullscreen(false);
         });
 
+        document.getElementById('dfRotateBtn')?.addEventListener('click', dfRotateCurrentPlan);
+        document.getElementById('dfZoomRotate')?.addEventListener('click', dfRotateCurrentPlan);
+
+        const vp = document.getElementById('dfViewport');
+        let drag = null, pinch = null, moved = false;
+
+        const clientToPlanPct = (clientX, clientY) => {
+            const r = vp.getBoundingClientRect();
+            const px = Math.min(Math.max(0, (clientX - r.left - dfView.tx) / dfView.s), dfView.w);
+            const py = Math.min(Math.max(0, (clientY - r.top - dfView.ty) / dfView.s), dfView.h);
+            return {
+                x: +(px / dfView.w * 100).toFixed(2),
+                y: +(py / dfView.h * 100).toFixed(2)
+            };
+        };
+
         vp.addEventListener('pointerdown', e => {
-            if (e.target.closest('.df-zoom-controls, .df-fs-top-bar') || e.button > 0) return;
-            const p = localPos(e);
-            const hitItem = e.target.closest('.df-pin, .df-text-tag, .df-shape-group');
-            if (!pointers.size) {
-                gesture = {
-                    x: p.x, y: p.y,
-                    moved: false,
-                    pin: hitItem,
-                    isDragShape: dfCanManagePlanAndPin() && ['arrow', 'rect', 'line'].includes(dfActiveTool) && !hitItem
-                };
-                if (gesture.isDragShape && dfView.w) {
-                    const pt = toPercent(p);
-                    dfDraftShape = { pinType: dfActiveTool, x: pt.x, y: pt.y, x2: pt.x, y2: pt.y };
+            if (e.target.closest('button, .df-pin, .df-text-tag, .df-shape-group, .df-fs-top-bar')) return;
+            moved = false;
+            if (e.pointerType === 'touch' && !pinch && vp._pts) {
+                vp._pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (vp._pts.size === 2) {
+                    const [a, b] = [...vp._pts.values()];
+                    pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y) };
+                    drag = null;
+                    dfDraftShape = null;
                     dfRenderOverlaySvg();
+                    return;
                 }
-            } else {
-                gesture.moved = true;
-                dfDraftShape = null;
             }
-            pointers.set(e.pointerId, p);
+            if (!vp._pts) vp._pts = new Map();
+            vp._pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            const curDr = dfState.drawings.find(d => d.id === dfState.currentDrawingId);
+            const isShapeDragTool = ['arrow', 'rect', 'line'].includes(dfActiveTool);
+            if (curDr && isShapeDragTool && dfCanManagePlanAndPin()) {
+                const pt = clientToPlanPct(e.clientX, e.clientY);
+                dfDraftShape = { pinType: dfActiveTool, x: pt.x, y: pt.y, x2: pt.x, y2: pt.y };
+                drag = { mode: 'shape', sx: e.clientX, sy: e.clientY };
+                vp.setPointerCapture(e.pointerId);
+                dfRenderOverlaySvg();
+                return;
+            }
+            drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, tx: dfView.tx, ty: dfView.ty };
             vp.setPointerCapture(e.pointerId);
         });
 
         vp.addEventListener('pointermove', e => {
-            const prev = pointers.get(e.pointerId);
-            if (!prev) return;
-            const p = localPos(e);
-            if (Math.hypot(p.x - gesture.x, p.y - gesture.y) > 6) gesture.moved = true;
-
-            if (pointers.size === 2) {
-                const pts = [...pointers.entries()];
-                const otherEntry = pts.find(([id]) => id !== e.pointerId);
-                if (otherEntry) {
-                    const other = otherEntry[1];
-                    const oldDist = Math.hypot(prev.x - other.x, prev.y - other.y);
-                    const newDist = Math.hypot(p.x - other.x, p.y - other.y);
-                    if (oldDist > 5 && newDist > 5) {
-                        const midX = (p.x + other.x) / 2;
-                        const midY = (p.y + other.y) / 2;
-                        dfZoomAt(newDist / oldDist, midX, midY);
-                    }
-                }
-            } else if (pointers.size === 1) {
-                if (gesture.isDragShape && dfDraftShape) {
-                    const pt = toPercent(p);
-                    dfDraftShape.x2 = pt.x;
-                    dfDraftShape.y2 = pt.y;
-                    dfRenderOverlaySvg();
-                } else if (gesture.moved) {
-                    dfView.tx += p.x - prev.x;
-                    dfView.ty += p.y - prev.y;
-                    dfDrawView();
-                }
+            if (vp._pts && vp._pts.has(e.pointerId)) vp._pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (pinch && vp._pts && vp._pts.size === 2) {
+                const [a, b] = [...vp._pts.values()];
+                const d = Math.hypot(a.x - b.x, a.y - b.y);
+                const r = vp.getBoundingClientRect();
+                dfZoomAt(d / pinch.dist, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+                pinch.dist = d;
+                return;
             }
-            pointers.set(e.pointerId, p);
-        });
-
-        async function onPointerEnd(e) {
-            if (!pointers.delete(e.pointerId) || pointers.size) return;
-            if (e.type !== 'pointerup' || !gesture) {
-                dfDraftShape = null;
+            if (!drag) return;
+            if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) moved = true;
+            if (drag.mode === 'shape' && dfDraftShape) {
+                const pt = clientToPlanPct(e.clientX, e.clientY);
+                dfDraftShape.x2 = pt.x;
+                dfDraftShape.y2 = pt.y;
                 dfRenderOverlaySvg();
                 return;
             }
+            dfView.tx = drag.tx + e.clientX - drag.sx;
+            dfView.ty = drag.ty + e.clientY - drag.sy;
+            dfDrawView();
+        });
 
-            if (!gesture.moved && gesture.pin) {
-                dfDraftShape = null;
-                dfOpenDefect(gesture.pin.dataset.uid);
-                return;
-            }
+        vp.addEventListener('pointerup', async e => {
+            if (vp._pts) vp._pts.delete(e.pointerId);
+            if (pinch) { if (!vp._pts || vp._pts.size < 2) pinch = null; return; }
+            const wasDrag = drag;
+            const wasMoved = moved;
+            drag = null;
 
-            if (!dfCanManagePlanAndPin()) return;
-
-            if (gesture.isDragShape && dfDraftShape) {
+            if (wasDrag && wasDrag.mode === 'shape' && dfDraftShape) {
                 const shape = { ...dfDraftShape };
                 dfDraftShape = null;
                 dfRenderOverlaySvg();
-                if (Math.hypot(shape.x2 - shape.x, shape.y2 - shape.y) < 0.6) return;
-                const targetRepin = dfRepinUid;
-                const toolUsed = dfActiveTool;
-                dfSetTool('pan');
-                if (targetRepin) {
-                    const d = dfState.defects.find(item => item.uid === targetRepin);
-                    if (d) {
-                        d.drawingId = dfState.currentDrawingId;
-                        d.pinType = toolUsed;
-                        d.x = shape.x; d.y = shape.y;
-                        d.x2 = shape.x2; d.y2 = shape.y2;
-                        dfSaveLocal();
-                        dfRenderAll();
-                        await dfPushToSheet('upsert_defect', { defect: d }).catch(err => alert(err.message));
-                    }
-                } else {
-                    dfOpenForm({
-                        uid: dfUid(),
-                        drawingId: dfState.currentDrawingId,
-                        tower: dfState.currentTower || '',
-                        floor: dfState.currentFloor || '',
-                        pinType: toolUsed,
-                        x: shape.x, y: shape.y,
-                        x2: shape.x2, y2: shape.y2,
-                        status: 'Open'
-                    }, true);
+                const distPct = Math.hypot(shape.x2 - shape.x, shape.y2 - shape.y);
+                if (distPct < 1.2) {
+                    shape.x2 = Math.min(100, +(shape.x + 6).toFixed(2));
+                    shape.y2 = Math.min(100, +(shape.y - 6).toFixed(2));
                 }
+                const cur = dfState.drawings.find(d => d.id === dfState.currentDrawingId);
+                if (!cur) return;
+                if (!dfCanManagePlanAndPin()) {
+                    alert('Chỉ người có quyền Quản lý Mặt bằng mới được tạo đánh dấu mới.');
+                    return;
+                }
+                if (dfRepinUid) {
+                    const target = dfState.defects.find(x => x.uid === dfRepinUid);
+                    const repinId = dfRepinUid;
+                    dfRepinUid = '';
+                    dfSetTool('pan');
+                    if (target) {
+                        const tDr = dfState.drawings.find(x => x.id === target.drawingId);
+                        if (!dfHasScopeAccess(tDr ? tDr.name : '', target.area, target.contractor)) {
+                            alert('Lỗi này nằm ngoài phạm vi quyền của bạn.');
+                            return;
+                        }
+                        target.drawingId = cur.id;
+                        target.pinType = shape.pinType;
+                        target.x = shape.x; target.y = shape.y;
+                        target.x2 = shape.x2; target.y2 = shape.y2;
+                        dfSaveLocal(); dfRenderAll();
+                        try { await dfPushToSheet('upsert_defect', { defect: target }); }
+                        catch (err) { alert('Đã đổi vị trí trên máy nhưng đồng bộ Sheet lỗi: ' + err.message); }
+                        dfOpenForm(target, false);
+                    }
+                    void repinId;
+                    return;
+                }
+                const activeTower = dfState.currentTower || cur.tower || '';
+                const activeFloor = dfState.currentFloor || (!cur.isTypical ? cur.floor : '') || '';
+                const initArea = [activeTower, activeFloor].filter(Boolean).join(' - ');
+                if (!dfHasScopeAccess(cur.name, initArea || activeTower, '')) {
+                    alert('Khu vực / mặt bằng này nằm ngoài phạm vi phân quyền của bạn.');
+                    return;
+                }
+                dfOpenForm({
+                    uid: dfUid(),
+                    code: dfGetNextDefectCode(activeTower, initArea, cur),
+                    drawingId: cur.id,
+                    tower: activeTower,
+                    floor: activeFloor,
+                    pinType: shape.pinType,
+                    x: shape.x, y: shape.y,
+                    x2: shape.x2, y2: shape.y2,
+                    status: 'Open', category: 'Nhôm kính', area: initArea ? `${initArea} - ` : '',
+                    description: '', contractor: '', deadline: '', note: '',
+                    photosBefore: [], photosAfter: [], createdAt: getTodayString()
+                }, true);
                 return;
             }
 
-            if (!gesture.moved && ['pin', 'circle', 'text'].includes(dfActiveTool)) {
-                const rawX = (gesture.x - dfView.tx) / dfView.s / dfView.w * 100;
-                const rawY = (gesture.y - dfView.ty) / dfView.s / dfView.h * 100;
-                if (rawX < 0 || rawX > 100 || rawY < 0 || rawY > 100) return;
-                const targetRepin = dfRepinUid;
-                const toolUsed = dfActiveTool;
-                dfSetTool('pan');
-                if (targetRepin) {
-                    const d = dfState.defects.find(item => item.uid === targetRepin);
-                    if (d) {
-                        d.drawingId = dfState.currentDrawingId;
-                        d.pinType = toolUsed;
-                        d.x = +rawX.toFixed(3);
-                        d.y = +rawY.toFixed(3);
-                        delete d.x2; delete d.y2;
-                        dfSaveLocal();
-                        dfRenderAll();
-                        await dfPushToSheet('upsert_defect', { defect: d }).catch(err => alert(err.message));
-                    }
-                } else {
-                    dfOpenForm({
-                        uid: dfUid(),
-                        drawingId: dfState.currentDrawingId,
-                        tower: dfState.currentTower || '',
-                        floor: dfState.currentFloor || '',
-                        pinType: toolUsed,
-                        x: +rawX.toFixed(3),
-                        y: +rawY.toFixed(3),
-                        status: 'Open'
-                    }, true);
-                }
+            if (wasMoved || dfActiveTool === 'pan') return;
+            const cur = dfState.drawings.find(d => d.id === dfState.currentDrawingId);
+            if (!cur) return;
+            if (!dfCanManagePlanAndPin()) {
+                alert('Chỉ người có quyền Quản lý Mặt bằng mới được ghim lỗi mới.');
+                return;
             }
-        }
-        vp.addEventListener('pointerup', onPointerEnd);
-        vp.addEventListener('pointercancel', onPointerEnd);
+            const r = vp.getBoundingClientRect();
+            const px = (e.clientX - r.left - dfView.tx) / dfView.s, py = (e.clientY - r.top - dfView.ty) / dfView.s;
+            if (px < 0 || py < 0 || px > dfView.w || py > dfView.h) return;
+            const x = +(px / dfView.w * 100).toFixed(2), y = +(py / dfView.h * 100).toFixed(2);
+            const activeTower = dfState.currentTower || cur.tower || '';
+            const activeFloor = dfState.currentFloor || (!cur.isTypical ? cur.floor : '') || '';
+            const initArea = [activeTower, activeFloor].filter(Boolean).join(' - ');
+
+            if (dfRepinUid) {
+                const target = dfState.defects.find(x => x.uid === dfRepinUid);
+                dfRepinUid = '';
+                dfSetTool('pan');
+                if (target) {
+                    const tDr = dfState.drawings.find(x => x.id === target.drawingId);
+                    if (!dfHasScopeAccess(tDr ? tDr.name : '', target.area, target.contractor)) {
+                        alert('Lỗi này nằm ngoài phạm vi quyền của bạn.');
+                        return;
+                    }
+                    target.drawingId = cur.id;
+                    target.pinType = dfActiveTool;
+                    target.x = x; target.y = y;
+                    if (target.pinType === 'arrow') {
+                        target.x2 = Math.min(100, +(x + 6).toFixed(2));
+                        target.y2 = Math.min(100, +(y - 6).toFixed(2));
+                    } else {
+                        delete target.x2; delete target.y2;
+                    }
+                    dfSaveLocal(); dfRenderAll();
+                    try { await dfPushToSheet('upsert_defect', { defect: target }); }
+                    catch (err) { alert('Đã đổi vị trí trên máy nhưng đồng bộ Sheet lỗi: ' + err.message); }
+                    dfOpenForm(target, false);
+                }
+                return;
+            }
+            if (!dfHasScopeAccess(cur.name, initArea || activeTower, '')) {
+                alert('Khu vực / mặt bằng này nằm ngoài phạm vi phân quyền của bạn.');
+                return;
+            }
+            const extraCoords = dfActiveTool === 'arrow'
+                ? { x2: Math.min(100, +(x + 6).toFixed(2)), y2: Math.min(100, +(y - 6).toFixed(2)) }
+                : {};
+            dfOpenForm({
+                uid: dfUid(), code: dfGetNextDefectCode(activeTower, initArea, cur),
+                drawingId: cur.id, tower: activeTower, floor: activeFloor,
+                pinType: dfActiveTool, x, y, ...extraCoords,
+                status: 'Open', category: 'Nhôm kính', area: initArea ? `${initArea} - ` : '',
+                description: '', contractor: '', deadline: '', note: '',
+                photosBefore: [], photosAfter: [], createdAt: getTodayString()
+            }, true);
+        });
+
         vp.addEventListener('wheel', e => {
             e.preventDefault();
-            const p = localPos(e);
-            dfZoomAt(Math.exp(-e.deltaY * 0.0015), p.x, p.y);
+            const r = vp.getBoundingClientRect();
+            dfZoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX - r.left, e.clientY - r.top);
         }, { passive: false });
-        vp.addEventListener('dblclick', e => {
-            if (e.target.closest('.df-zoom-controls, .df-fs-top-bar, .df-pin, .df-text-tag')) return;
-            const p = localPos(e);
-            dfZoomAt(1.8, p.x, p.y);
+
+        document.getElementById('dfZoomIn').addEventListener('click', () => { const r = vp.getBoundingClientRect(); dfZoomAt(1.25, r.width / 2, r.height / 2); });
+        document.getElementById('dfZoomOut').addEventListener('click', () => { const r = vp.getBoundingClientRect(); dfZoomAt(0.8, r.width / 2, r.height / 2); });
+        document.getElementById('dfZoomFit').addEventListener('click', dfFitView);
+
+        document.getElementById('dfPins').addEventListener('click', e => {
+            const p = e.target.closest('.df-pin, .df-text-tag');
+            if (p) dfOpenDefect(p.dataset.uid);
+        });
+        document.getElementById('dfOverlaySvg').addEventListener('click', e => {
+            const g = e.target.closest('.df-shape-group');
+            if (g) dfOpenDefect(g.dataset.uid);
         });
 
-        let dfCamStream = null;
-        let dfCamTargetSide = 'Before';
-        let dfCamFacing = 'environment';
+        document.getElementById('dfCloseModal').addEventListener('click', dfCloseModal);
+        document.getElementById('dfModal').addEventListener('click', e => { if (e.target.id === 'dfModal') dfCloseModal(); });
 
-        function dfStopCamera() {
-            if (dfCamStream) {
-                dfCamStream.getTracks().forEach(t => t.stop());
-                dfCamStream = null;
-            }
-            const video = document.getElementById('dfCamVideo');
-            if (video) video.srcObject = null;
-            const modal = document.getElementById('dfCamModal');
-            if (modal) modal.hidden = true;
-        }
+        document.getElementById('dfInputBefore').addEventListener('change', e => { dfHandlePhotoFiles(e.target.files, 'Before'); e.target.value = ''; });
+        document.getElementById('dfInputAfter').addEventListener('change', e => { dfHandlePhotoFiles(e.target.files, 'After'); e.target.value = ''; });
+        document.getElementById('dfCaptureBefore').addEventListener('change', e => { dfHandlePhotoFiles(e.target.files, 'Before'); e.target.value = ''; });
+        document.getElementById('dfCaptureAfter').addEventListener('change', e => { dfHandlePhotoFiles(e.target.files, 'After'); e.target.value = ''; });
 
-        async function dfStartCamera(side) {
-            dfCamTargetSide = side;
-            document.getElementById('dfCamTitle').textContent = side === 'Before'
-                ? '📷 Chụp ảnh lỗi trước xử lý'
-                : '📸 Chụp ảnh sau khắc phục (Đóng lỗi)';
+        document.getElementById('dfCamBtnBefore')?.addEventListener('click', () => dfOpenLiveCamera('Before'));
+        document.getElementById('dfCamBtnAfter')?.addEventListener('click', () => dfOpenLiveCamera('After'));
+        document.getElementById('dfCamCloseBtn')?.addEventListener('click', dfStopCamera);
+        document.getElementById('dfCamModal')?.addEventListener('click', e => { if (e.target.id === 'dfCamModal') dfStopCamera(); });
+        document.getElementById('dfCamSnapBtn')?.addEventListener('click', dfSnapPhoto);
+        document.getElementById('dfCamSwitchBtn')?.addEventListener('click', () => {
+            dfCamFacingMode = dfCamFacingMode === 'environment' ? 'user' : 'environment';
+            dfOpenLiveCamera(dfCamTargetSide);
+        });
 
-            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-            if (isMobile || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                document.getElementById('dfCapture' + side)?.click();
+        document.getElementById('dfRepinBtn').addEventListener('click', () => {
+            if (!dfEditing || !dfCanManagePlanAndPin()) return;
+            dfRepinUid = dfEditing.base.uid;
+            const t = dfEditing.base.pinType || 'pin';
+            dfCloseModal();
+            dfSetTool(t);
+        });
+
+        document.getElementById('dfDeleteBtn').addEventListener('click', async () => {
+            if (!dfEditing || dfEditing.isNew) return;
+            if (!dfIsSuperAdmin()) {
+                alert('Chỉ Admin Toàn Quyền mới có quyền xoá lỗi.');
                 return;
             }
-
+            const uidToDel = dfEditing.base.uid;
+            dfState.defects = dfState.defects.filter(x => x.uid !== uidToDel);
+            dfSaveLocal();
+            dfCloseModal();
+            dfRenderAll();
             try {
-                if (dfCamStream) dfCamStream.getTracks().forEach(t => t.stop());
-                dfCamStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: { ideal: dfCamFacing }, width: { ideal: 1280 }, height: { ideal: 960 } },
-                    audio: false
-                });
-                const video = document.getElementById('dfCamVideo');
-                video.srcObject = dfCamStream;
-                document.getElementById('dfCamModal').hidden = false;
+                await dfPushToSheet('delete_defect', { uid: uidToDel });
             } catch (err) {
-                dfStopCamera();
-                document.getElementById('dfCapture' + side)?.click();
+                alert('Đã xoá trên máy nhưng đồng bộ Sheet lỗi: ' + err.message);
             }
-        }
-
-        document.getElementById('dfCamBtnBefore').addEventListener('click', () => {
-            if (!dfEditing || !dfCanManagePlanAndPin()) return;
-            dfStartCamera('Before');
-        });
-        document.getElementById('dfCamBtnAfter').addEventListener('click', () => {
-            if (!dfEditing || !dfCanCloseDefect()) return;
-            dfStartCamera('After');
-        });
-        document.getElementById('dfCamCloseBtn').addEventListener('click', dfStopCamera);
-        document.getElementById('dfCamSwitchBtn').addEventListener('click', () => {
-            dfCamFacing = dfCamFacing === 'environment' ? 'user' : 'environment';
-            dfStartCamera(dfCamTargetSide);
-        });
-        document.getElementById('dfCamSnapBtn').addEventListener('click', () => {
-            const video = document.getElementById('dfCamVideo');
-            if (!video || !video.videoWidth || !dfEditing) return;
-            const maxSide = 900;
-            const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
-            const c = document.createElement('canvas');
-            c.width = Math.round(video.videoWidth * scale);
-            c.height = Math.round(video.videoHeight * scale);
-            const ctx = c.getContext('2d');
-            ctx.drawImage(video, 0, 0, c.width, c.height);
-
-            const stamp = `${getTodayString()} ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
-            ctx.font = 'bold 14px sans-serif';
-            const tw = ctx.measureText(stamp).width;
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-            ctx.fillRect(c.width - tw - 16, c.height - 28, tw + 12, 22);
-            ctx.fillStyle = '#fde047';
-            ctx.fillText(stamp, c.width - tw - 10, c.height - 12);
-
-            const dataUrl = c.toDataURL('image/jpeg', 0.72);
-            if (dfCamTargetSide === 'Before') dfEditing.photosBefore.push(dataUrl);
-            else dfEditing.photosAfter.push(dataUrl);
-
-            dfRenderModalPhotos();
-            dfStopCamera();
-        });
-
-        ['Before', 'After'].forEach(side => {
-            const handleFiles = async e => {
-                const files = [...e.target.files];
-                e.target.value = '';
-                if (!files.length || !dfEditing) return;
-                if (side === 'Before' && !dfCanManagePlanAndPin()) return;
-                if (side === 'After' && !dfCanCloseDefect()) return;
-
-                for (const file of files) {
-                    const { dataUrl } = await dfCompressImage(file, 900, 0.68);
-                    if (side === 'Before') dfEditing.photosBefore.push(dataUrl);
-                    else dfEditing.photosAfter.push(dataUrl);
-                }
-                if (side === 'After' && dfEditing.photosAfter.length > 0) {
-                    const statusSel = document.getElementById('dfForm')?.elements?.status;
-                    if (statusSel && statusSel.value === 'Open') statusSel.value = 'Closed';
-                }
-                dfRenderModalPhotos();
-            };
-            document.getElementById('dfInput' + side).addEventListener('change', handleFiles);
-            document.getElementById('dfCapture' + side).addEventListener('change', handleFiles);
         });
 
         document.getElementById('dfForm').addEventListener('submit', async e => {
             e.preventDefault();
-            if (!dfEditing || !dfCanCloseDefect()) return;
-
-            const f = e.target.elements;
-            const saveBtn = document.getElementById('dfSaveBtn');
-            saveBtn.disabled = true;
-            saveBtn.textContent = 'ĐANG LƯU SHEET...';
-
-            try {
-                if (dfAuth.role === 'closer') {
-                    if (dfEditing.isNew) throw new Error('Người đóng lỗi không được tạo defect mới.');
-                    if (f.status.value === 'Closed' && !dfEditing.photosAfter.length) {
-                        throw new Error('Vui lòng tải lên ít nhất 1 ảnh sau khắc phục trước khi chuyển trạng thái Closed!');
-                    }
-                    const closePatch = {
-                        status: f.status.value,
-                        note: f.note.value.trim(),
-                        photosAfter: dfEditing.photosAfter,
-                        closedBy: dfAuth.userId,
-                        closedAt: getTodayString()
-                    };
-                    Object.assign(dfEditing.base, closePatch);
-                    dfSaveLocal();
-                    dfRenderAll();
-                    await dfPushToSheet('close_defect', { defect: dfEditing.base });
-                } else {
-                    const dr = dfState.drawings.find(x => x.id === dfEditing.base.drawingId);
-                    const mAreaFl = f.area.value.match(/(?:t[ầa]ng|t|floor)\s*(\d+)/i);
-                    const detectedFloor = mAreaFl
-                        ? `Tầng ${Number(mAreaFl[1])}`
-                        : (dfEditing.base.floor || dfState.currentFloor || (dr && !dr.isTypical ? dr.floor : '') || '');
-                    const detectedTower = dfTowerDisplayFromToken(dfExtractTower(f.area.value)) || dfEditing.base.tower || dfState.currentTower || (dr?.tower || '');
-
-                    if (dr && dr.isTypical && !detectedFloor) {
-                        throw new Error('Đây là mặt bằng điển hình: vui lòng chọn Tầng ở thanh lọc phía trên hoặc ghi rõ số tầng (VD: Tầng 12) vào ô Khu vực / Vị trí.');
-                    }
-
-                    const payload = {
-                        tower: detectedTower,
-                        floor: detectedFloor,
-                        status: f.status.value,
-                        deadline: (() => {
-                            const raw = f.deadline.value.trim();
-                            if (!raw) return '';
-                            const m = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-                            if (!m) throw new Error('Hạn xử lý chưa đúng định dạng dd/mm/yyyy (VD: 20/11/2026).');
-                            const d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
-                            const dt = new Date(y, mo - 1, d);
-                            if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) {
-                                throw new Error('Ngày hạn xử lý không tồn tại, vui lòng kiểm tra lại.');
-                            }
-                            return dfToIsoDate(raw);
-                        })(),
-                        category: f.category.value,
-                        contractor: f.contractor.value,
-                        area: f.area.value.trim(),
-                        description: f.description.value.trim(),
-                        note: f.note.value.trim(),
-                        photosBefore: dfEditing.photosBefore,
-                        photosAfter: dfEditing.photosAfter,
-                        updatedBy: dfAuth.userId,
-                        updatedAt: getTodayString()
-                    };
-                    let targetDefect;
-                    if (dfEditing.isNew) {
-                        const nextCode = dfGetNextDefectCode(detectedTower, payload.area, dr);
-                        targetDefect = {
-                            ...dfEditing.base,
-                            ...payload,
-                            code: nextCode,
-                            createdBy: dfAuth.userId,
-                            createdAt: getTodayString()
-                        };
-                        dfState.defects.push(targetDefect);
-                    } else {
-                        Object.assign(dfEditing.base, payload);
-                        targetDefect = dfEditing.base;
-                    }
-                    dfSaveLocal();
-                    dfRenderAll();
-                    await dfPushToSheet('upsert_defect', { defect: targetDefect });
-                }
-
-                dfEditing = null;
-                document.getElementById('dfModal').hidden = true;
-            } catch (err) {
-                alert(err.message || 'Lưu Defect lên Google Sheet thất bại!');
-            } finally {
-                saveBtn.disabled = false;
-                saveBtn.textContent = dfAuth.role === 'closer' ? '📸 Lưu Ảnh Đóng Lỗi' : 'Lưu Defect';
-            }
-        });
-
-        document.getElementById('dfDeleteBtn').addEventListener('click', async () => {
-            if (!dfEditing || dfEditing.isNew || !dfIsSuperAdmin()) {
-                alert('Chỉ Admin có phạm vi quyền không giới hạn mới được xoá lỗi.');
+            if (!dfEditing) return;
+            const dr = dfState.drawings.find(x => x.id === dfEditing.base.drawingId);
+            const inScope = dfHasScopeAccess(dr ? dr.name : '', dfEditing.base.area, dfEditing.base.contractor);
+            if (!inScope) {
+                alert('Lỗi này nằm ngoài phạm vi phân quyền của bạn.');
                 return;
             }
-            const target = dfEditing.base;
-            if (!confirm(`Xoá lỗi #${dfPad(target.code)} khỏi hệ thống và Google Sheet?`)) return;
+            const isAdmin = dfCanManagePlanAndPin();
+            const isCloser = dfCanCloseDefect();
+            if (!isAdmin && !isCloser) {
+                alert('Bạn không có quyền lưu thay đổi.');
+                return;
+            }
 
-            dfState.defects = dfState.defects.filter(x => x.uid !== target.uid);
+            const f = e.target;
+            const prevStatus = dfEditing.base.status || 'Open';
+            const nextStatus = f.elements.status.value;
+            if (isCloser && !isAdmin) {
+                if (nextStatus === 'Closed' && dfEditing.photosAfter.length === 0) {
+                    alert('Vui lòng đính kèm ít nhất 1 ảnh sau khắc phục trước khi chuyển sang trạng thái Closed.');
+                    return;
+                }
+            }
+
+            const rawDeadline = f.elements.deadline.value.trim();
+            if (rawDeadline && !/^\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}$/.test(rawDeadline) && !/^\d{4}-\d{2}-\d{2}$/.test(rawDeadline)) {
+                alert('Hạn xử lý vui lòng nhập theo định dạng dd/mm/yyyy (VD: 20/11/2026) hoặc chọn từ lịch 📅.');
+                f.elements.deadline.focus();
+                return;
+            }
+
+            const areaVal = isAdmin ? f.elements.area.value.trim() : (dfEditing.base.area || '');
+            const towerFromArea = dfTowerDisplayFromToken(dfExtractTower(`${dr ? dr.name : ''} ${areaVal}`));
+            const towerVal = dfEditing.base.tower || dfState.currentTower || towerFromArea || (dr && dr.tower) || '';
+            const floorVal = dfNormalizeFloorLabel(areaVal) || dfEditing.base.floor || dfState.currentFloor || '';
+            const itemCode = dfEditing.isNew ? dfGetNextDefectCode(towerVal, areaVal, dr) : dfEditing.base.code;
+
+            const rec = {
+                ...dfEditing.base,
+                code: itemCode,
+                tower: towerVal,
+                floor: floorVal,
+                status: nextStatus,
+                deadline: isAdmin ? dfToDisplayDate(rawDeadline) : (dfEditing.base.deadline || ''),
+                category: isAdmin ? f.elements.category.value : (dfEditing.base.category || ''),
+                contractor: isAdmin ? f.elements.contractor.value : (dfEditing.base.contractor || ''),
+                area: areaVal,
+                description: isAdmin ? f.elements.description.value.trim() : (dfEditing.base.description || ''),
+                note: f.elements.note.value.trim(),
+                photosBefore: dfEditing.photosBefore,
+                photosAfter: dfEditing.photosAfter,
+                updatedAt: getTodayString(),
+                updatedBy: dfAuth.userName || dfAuth.userId
+            };
+            if (nextStatus === 'Closed' && prevStatus !== 'Closed') {
+                rec.closedAt = getTodayString();
+                rec.closedBy = dfAuth.userName || dfAuth.userId;
+            }
+
+            const idx = dfState.defects.findIndex(x => x.uid === rec.uid);
+            if (idx >= 0) dfState.defects[idx] = rec;
+            else dfState.defects.push(rec);
+
             dfSaveLocal();
-            dfEditing = null;
-            document.getElementById('dfModal').hidden = true;
+            dfRenderContractorColorsBar();
+            const isNewItem = dfEditing.isNew;
+            dfCloseModal();
             dfRenderAll();
 
             try {
-                await dfPushToSheet('delete_defect', { uid: target.uid });
+                await dfPushToSheet('upsert_defect', { defect: rec, isNew: isNewItem });
             } catch (err) {
-                alert('Lỗi khi xoá Defect trên Google Sheet: ' + err.message);
+                alert('Đã lưu trên máy nhưng đồng bộ lên Google Sheet chưa thành công: ' + err.message);
             }
         });
 
-        document.getElementById('dfRepinBtn').addEventListener('click', () => {
-            if (!dfEditing || dfEditing.isNew || !dfCanManagePlanAndPin()) return;
-            const uid = dfEditing.base.uid;
-            const currentTool = dfEditing.base.pinType || 'pin';
-            dfEditing = null;
-            document.getElementById('dfModal').hidden = true;
-            dfRepinUid = uid;
-            dfSetTool(currentTool);
-        });
-
-        document.getElementById('dfCloseModal').addEventListener('click', () => {
-            dfEditing = null;
-            document.getElementById('dfModal').hidden = true;
-        });
-
-        const dfFormEl = document.getElementById('dfForm');
-        if (dfFormEl && dfFormEl.elements.category) {
-            dfFormEl.elements.category.addEventListener('change', () => {
-                const areaTower = dfTowerDisplayFromToken(dfExtractTower(dfFormEl.elements.area.value));
-                const curDr = dfEditing ? dfState.drawings.find(x => x.id === dfEditing.base.drawingId) : null;
-                const tw = areaTower || (dfEditing && dfEditing.base.tower) || dfState.currentTower || (curDr && curDr.tower) || '';
-                updateDefectContractorDropdown(dfFormEl.elements.category.value, tw);
-            });
-            dfFormEl.elements.area.addEventListener('change', () => {
-                const areaTower = dfTowerDisplayFromToken(dfExtractTower(dfFormEl.elements.area.value));
-                if (areaTower) {
-                    updateDefectContractorDropdown(dfFormEl.elements.category.value, areaTower, dfFormEl.elements.contractor.value);
-                }
-                if (dfEditing && dfEditing.isNew) {
-                    const curDr = dfState.drawings.find(x => x.id === dfEditing.base.drawingId);
-                    const effTower = areaTower || dfEditing.base.tower || dfState.currentTower || (curDr && curDr.tower) || '';
-                    const newNextCode = dfGetNextDefectCode(effTower, dfFormEl.elements.area.value, curDr);
-                    const tLabel = DF_TYPE_LABELS[dfEditing.base.pinType || 'pin'] || '📍 Ghim điểm';
-                    const lbl = dfFormatDefectLabel({ code: newNextCode, tower: effTower, area: dfFormEl.elements.area.value }, curDr);
-                    document.getElementById('dfFormTitle').textContent = `Lỗi mới ${lbl} (${tLabel})`;
-                }
-            });
-        }
-
-        document.getElementById('dfFilterSearch').addEventListener('input', dfRenderList);
-        ['dfFilterContractor', 'dfFilterStatus'].forEach(id => {
-            document.getElementById(id).addEventListener('change', () => {
-                dfRenderAll();
-            });
-        });
-
-        document.getElementById('dfExportPdfBtn').addEventListener('click', () => {
-            const current = dfState.drawings.find(d => d.id === dfState.currentDrawingId);
-            const items = current ? dfGetPlanFilteredDefects(current) : dfState.defects;
-            const printRoot = document.getElementById('dfPrintRoot');
-            const svgMarkup = items.map(d => dfBuildShapeSvg(d, 1.2, false)).join('');
-            const pinsMarkup = items.filter(d => d.x !== '' && d.x != null).map(d => {
-                const type = d.pinType || 'pin';
-                const pinBg = dfGetContractorColor(d.contractor, d.status);
-                const pinFg = dfGetContrastText(pinBg);
-                const lx = type === 'arrow' ? (d.x2 ?? d.x) : (['rect', 'line'].includes(type) ? Math.min(d.x, d.x2 ?? d.x) : d.x);
-                const ly = type === 'arrow' ? (d.y2 ?? d.y) : (['rect', 'line'].includes(type) ? Math.min(d.y, d.y2 ?? d.y) : d.y);
-                const codeTxt = dfPad(d.code);
-                if (type === 'circle') {
-                    return `<span class="df-print-pin pin-circle" style="left:${lx}%;top:${ly}%;background:${pinBg};color:${pinFg};">${codeTxt}</span>`;
-                }
-                if (type === 'text') {
-                    const label = d.description ? `#${codeTxt}: ${esc(d.description)}` : `#${codeTxt}`;
-                    return `<span class="df-print-text-tag" style="left:${lx}%;top:${ly}%;background:${dfHexToRgba(pinBg, 0.2)};border-color:${pinBg};color:#0f172a;">${label}</span>`;
-                }
-                return `<span class="df-print-pin" style="left:${lx}%;top:${ly}%;background:${pinBg};color:${pinFg};">#${codeTxt}</span>`;
-            }).join('');
-
-            const legendContractors = Array.from(new Set(
-                items.map(d => String(d.contractor || '').trim().toUpperCase()).filter(Boolean)
-            ));
-            const legendList = legendContractors.length ? legendContractors : DF_ALL_CONTRACTORS;
-            const legendHtml = `<div class="df-print-legend">` +
-                legendList.map(co => {
-                    const bg = dfGetContractorColor(co);
-                    const fg = dfGetContrastText(bg);
-                    const count = items.filter(d => String(d.contractor || '').trim().toUpperCase() === co).length;
-                    return `<span class="df-print-legend-item" style="background:${bg};color:${fg};border-color:${bg};">${esc(co)} (${count})</span>`;
-                }).join('') +
-            `</div>`;
-
-            const scopeTitle = [dfState.currentTower, dfState.currentFloor].filter(Boolean).join(' - ');
-            printRoot.innerHTML = `
-                <h2 style="margin:0 0 8px 0;">BÁO CÁO DEFECT CÔNG TRƯỜNG (${getTodayString()})${scopeTitle ? ` — ${esc(scopeTitle)}` : ''}</h2>
-                ${legendHtml}
-                ${current ? `<h3 style="margin:6px 0 8px 0;">Mặt bằng: ${esc(current.name)}</h3>
-                <div class="df-print-map">
-                    <img src="${current.url}">
-                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">${svgMarkup}</svg>
-                    ${pinsMarkup}
-                </div>` : ''}
-                <table class="df-print-table">
-                    <thead><tr><th>Mã</th><th>Dạng ghim</th><th>Trạng thái</th><th>Vị trí</th><th>Hạng mục</th><th>Mô tả lỗi</th><th>Nhà thầu</th><th>Hạn</th></tr></thead>
-                    <tbody>
-                        ${items.map(d => {
-                            const coBg = d.contractor ? dfGetContractorColor(d.contractor, d.status) : '';
-                            const coFg = coBg ? dfGetContrastText(coBg) : '#111';
-                            const coCell = d.contractor
-                                ? `<span class="df-print-badge" style="background:${coBg};color:${coFg};">${esc(d.contractor)}</span>`
-                                : '—';
-                            return `<tr>
-                                <td><strong>${esc(dfFormatDefectLabel(d, current))}</strong></td>
-                                <td>${esc(DF_TYPE_LABELS[d.pinType || 'pin'])}</td>
-                                <td>${esc(d.status)}</td>
-                                <td>${esc(d.area)}</td>
-                                <td>${esc(d.category)}</td>
-                                <td>${esc(d.description)}</td>
-                                <td>${coCell}</td>
-                                <td>${formatDate(d.deadline)}</td>
-                            </tr>`;
-                        }).join('')}
-                    </tbody>
-                </table>
-                ${(() => {
-                    const itemsWithPhotos = items.filter(d => (d.photosBefore && d.photosBefore.length) || (d.photosAfter && d.photosAfter.length));
-                    if (!itemsWithPhotos.length) return '';
-                    return `
-                    <div class="df-print-photos-section">
-                        <div class="df-print-photos-title">HÌNH ẢNH HIỆN TRƯỜNG ĐÍNH KÈM (${itemsWithPhotos.length} lỗi có ảnh)</div>
-                        <div class="df-print-photos-grid">
-                            ${itemsWithPhotos.map(d => {
-                                const coBg = d.contractor ? dfGetContractorColor(d.contractor, d.status) : '#475569';
-                                const coFg = dfGetContrastText(coBg);
-                                const beforeImgs = (d.photosBefore || []).map((src, idx) => `
-                                    <div class="df-print-photo-item">
-                                        <img src="${src}" alt="">
-                                        <span>Trước xử lý${d.photosBefore.length > 1 ? ` (${idx + 1})` : ''}</span>
-                                    </div>
-                                `).join('');
-                                const afterImgs = (d.photosAfter || []).map((src, idx) => `
-                                    <div class="df-print-photo-item">
-                                        <img src="${src}" alt="">
-                                        <span>Sau khắc phục${d.photosAfter.length > 1 ? ` (${idx + 1})` : ''}</span>
-                                    </div>
-                                `).join('');
-                                return `
-                                <div class="df-print-photo-card">
-                                    <div class="df-print-photo-card-head">
-                                        <strong>${esc(dfFormatDefectLabel(d, current))} — ${esc(d.area || d.category || '')}</strong>
-                                        ${d.contractor ? `<span class="df-print-badge" style="background:${coBg};color:${coFg};">${esc(d.contractor)}</span>` : ''}
-                                    </div>
-                                    <div class="df-print-photo-card-desc">${esc(d.description || '—')} (${esc(d.status)})</div>
-                                    <div class="df-print-photo-imgs">${beforeImgs}${afterImgs}</div>
-                                </div>`;
-                            }).join('')}
-                        </div>
-                    </div>`;
-                })()}
-            `;
-            window.print();
-        });
-
+        document.getElementById('dfExportPdfBtn').addEventListener('click', dfPrintDefect);
         dfApplyRoleUI();
     }
 
-
-    /* ===== TÍNH NĂNG RÊ CHUỘT XEM TRƯỚC & CLICK PHÓNG TO ẢNH ===== */
+    /* ================= KHUNG XEM NHANH & LIGHTBOX PHÓNG TO ẢNH DEFECT ================= */
     function initDefectImageZoom() {
-        const previewBox = document.getElementById('dfHoverPreview');
-        const previewImg = document.getElementById('dfHoverPreviewImg');
-        const lightbox = document.getElementById('dfImageLightbox');
+        const hoverBox = document.getElementById('dfHoverPreview');
+        const hoverImg = document.getElementById('dfHoverPreviewImg');
+        const lb = document.getElementById('dfImageLightbox');
         const lbImg = document.getElementById('dfLightboxImg');
         const lbStage = document.getElementById('dfLbStage');
-        const lbCaption = document.getElementById('dfLbCaption');
-        if (!previewBox || !previewImg || !lightbox || !lbImg || !lbStage) return;
+        const lbCap = document.getElementById('dfLbCaption');
+        const lbResetBtn = document.getElementById('dfLbReset');
+        if (!hoverBox || !hoverImg || !lb || !lbImg || !lbStage) return;
 
-        let lbScale = 1, lbX = 0, lbY = 0;
-        let dragging = false, startX = 0, startY = 0, moved = false;
+        const isZoomableImg = el => {
+            if (!el || el.tagName !== 'IMG' || !el.src) return false;
+            if (el.id === 'dfHoverPreviewImg' || el.id === 'dfLightboxImg') return false;
+            return el.matches('.df-thumb, .df-thumbs-row img, .df-card-thumb');
+        };
 
-        function applyLbTransform() {
-            lbImg.style.transform = `translate(${lbX}px, ${lbY}px) scale(${lbScale})`;
-            const resetBtn = document.getElementById('dfLbReset');
-            if (resetBtn) resetBtn.textContent = Math.round(lbScale * 100) + '%';
-        }
-
-        function openLightbox(src, captionText) {
-            if (!src) return;
-            previewBox.style.display = 'none';
-            lbImg.src = src;
-            lbCaption.textContent = captionText || 'Ảnh hiện trường (Cuộn chuột / đúp chuột để phóng to)';
-            lbScale = 1;
-            lbX = 0;
-            lbY = 0;
-            applyLbTransform();
-            lightbox.hidden = false;
-        }
-
-        function closeLightbox() {
-            lightbox.hidden = true;
-            lbImg.src = '';
-        }
-
-        function positionPreview(clientX, clientY) {
+        const positionHover = (e, src) => {
+            hoverImg.src = src;
+            hoverBox.style.display = 'block';
             const pad = 16;
-            const rect = previewBox.getBoundingClientRect();
-            const w = rect.width || 336;
-            const h = rect.height || 320;
-            let left = clientX + pad;
-            let top = clientY + pad;
-            if (left + w > window.innerWidth - 10) left = Math.max(10, clientX - w - pad);
-            if (top + h > window.innerHeight - 10) top = Math.max(10, clientY - h - pad);
-            previewBox.style.left = left + 'px';
-            previewBox.style.top = top + 'px';
-        }
+            const rect = hoverBox.getBoundingClientRect();
+            let left = e.clientX + pad;
+            let top = e.clientY + pad;
+            if (left + rect.width > window.innerWidth - 8) left = Math.max(8, e.clientX - rect.width - pad);
+            if (top + rect.height > window.innerHeight - 8) top = Math.max(8, e.clientY - rect.height - pad);
+            hoverBox.style.left = left + 'px';
+            hoverBox.style.top = top + 'px';
+        };
 
-        function getZoomableImg(target) {
-            if (!target || target.tagName !== 'IMG') return null;
-            if (target.matches('.df-thumb, .df-thumbs-row img, .df-card-thumb')) {
-                return target;
-            }
-            return null;
-        }
+        const hideHover = () => {
+            hoverBox.style.display = 'none';
+            hoverImg.removeAttribute('src');
+        };
 
         document.addEventListener('mouseover', e => {
-            const img = getZoomableImg(e.target);
-            if (!img || !img.src || !lightbox.hidden) return;
-            if (window.matchMedia('(pointer: coarse)').matches) return;
-            previewImg.src = img.src;
-            previewBox.style.display = 'block';
-            positionPreview(e.clientX, e.clientY);
+            if (window.matchMedia('(hover: none)').matches) return;
+            const img = e.target.closest('img');
+            if (!isZoomableImg(img)) return;
+            positionHover(e, img.src);
         });
 
         document.addEventListener('mousemove', e => {
-            if (previewBox.style.display !== 'block') return;
-            const img = getZoomableImg(e.target);
-            if (!img) {
-                previewBox.style.display = 'none';
-                return;
-            }
-            positionPreview(e.clientX, e.clientY);
+            if (hoverBox.style.display !== 'block') return;
+            const img = e.target.closest('img');
+            if (!isZoomableImg(img)) { hideHover(); return; }
+            positionHover(e, img.src);
         });
 
         document.addEventListener('mouseout', e => {
-            const img = getZoomableImg(e.target);
-            if (img && !getZoomableImg(e.relatedTarget)) {
-                previewBox.style.display = 'none';
+            if (hoverBox.style.display !== 'block') return;
+            const img = e.target.closest('img');
+            if (!img) return;
+            if (!e.relatedTarget || !e.relatedTarget.closest || e.relatedTarget.closest('img') !== img) {
+                hideHover();
             }
         });
 
+        let scale = 1, tx = 0, ty = 0;
+        let pan = null;
+
+        const applyLbTransform = () => {
+            lbImg.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+            if (lbResetBtn) lbResetBtn.textContent = Math.round(scale * 100) + '%';
+        };
+
+        const resetLbView = () => {
+            scale = 1; tx = 0; ty = 0;
+            applyLbTransform();
+        };
+
+        const openLightbox = (src, caption) => {
+            hideHover();
+            lbImg.src = src;
+            lbCap.textContent = caption || 'Ảnh hiện trường';
+            resetLbView();
+            lb.hidden = false;
+        };
+
+        const closeLightbox = () => {
+            lb.hidden = true;
+            lbImg.removeAttribute('src');
+            pan = null;
+        };
+
         document.addEventListener('click', e => {
-            const img = getZoomableImg(e.target);
-            if (!img || !img.src) return;
+            const img = e.target.closest('img');
+            if (!isZoomableImg(img)) return;
             e.preventDefault();
             e.stopPropagation();
             const row = img.closest('tr');
             const card = img.closest('.df-card');
-            let caption = 'Ảnh hiện trường';
-            if (row) {
-                const code = row.cells[0]?.innerText?.split('\n')[0] || '';
-                const desc = row.cells[5]?.innerText || '';
-                caption = `${code}${desc ? ' · ' + desc : ''}`;
-            } else if (card) {
-                const code = card.querySelector('.df-card-code')?.innerText || '';
-                const desc = card.querySelector('.df-card-desc')?.innerText || '';
-                caption = `${code}${desc ? ' · ' + desc : ''}`;
-            } else if (img.closest('#dfThumbsBefore')) {
-                caption = 'Ảnh trước xử lý';
-            } else if (img.closest('#dfThumbsAfter')) {
-                caption = 'Ảnh sau khắc phục';
-            }
-            openLightbox(img.src, caption);
+            let cap = 'Ảnh hiện trường';
+            if (img.closest('#dfThumbsBefore')) cap = 'Ảnh trước xử lý';
+            else if (img.closest('#dfThumbsAfter')) cap = 'Ảnh sau khắc phục';
+            else if (row) cap = (row.cells[0]?.innerText.trim() || '') + ' — ' + (row.cells[3]?.innerText.split('\n')[0] || '');
+            else if (card) cap = card.querySelector('.df-card-code')?.textContent?.trim() || 'Ảnh hiện trường';
+            openLightbox(img.src, cap);
         }, true);
 
-        document.getElementById('dfLbZoomIn')?.addEventListener('click', () => {
-            lbScale = Math.min(6, +(lbScale * 1.35).toFixed(2));
-            applyLbTransform();
-        });
-        document.getElementById('dfLbZoomOut')?.addEventListener('click', () => {
-            lbScale = Math.max(0.5, +(lbScale / 1.35).toFixed(2));
-            if (lbScale <= 1) { lbX = 0; lbY = 0; }
-            applyLbTransform();
-        });
-        document.getElementById('dfLbReset')?.addEventListener('click', () => {
-            lbScale = 1; lbX = 0; lbY = 0;
-            applyLbTransform();
-        });
         document.getElementById('dfLbClose')?.addEventListener('click', closeLightbox);
+        document.getElementById('dfLbZoomIn')?.addEventListener('click', () => { scale = Math.min(6, +(scale * 1.3).toFixed(2)); applyLbTransform(); });
+        document.getElementById('dfLbZoomOut')?.addEventListener('click', () => { scale = Math.max(0.5, +(scale / 1.3).toFixed(2)); applyLbTransform(); });
+        lbResetBtn?.addEventListener('click', resetLbView);
+
+        lbStage.addEventListener('click', e => {
+            if (e.target === lbStage && !pan) closeLightbox();
+        });
 
         lbStage.addEventListener('wheel', e => {
             e.preventDefault();
             const factor = e.deltaY < 0 ? 1.2 : 1 / 1.2;
-            lbScale = Math.min(6, Math.max(0.5, +(lbScale * factor).toFixed(2)));
-            if (lbScale <= 1) { lbX = 0; lbY = 0; }
+            scale = Math.min(6, Math.max(0.5, +(scale * factor).toFixed(2)));
             applyLbTransform();
         }, { passive: false });
 
-        lbStage.addEventListener('dblclick', e => {
-            e.stopPropagation();
-            if (lbScale > 1.05) {
-                lbScale = 1; lbX = 0; lbY = 0;
-            } else {
-                lbScale = 2.5;
-            }
-            applyLbTransform();
-        });
-
         lbStage.addEventListener('pointerdown', e => {
-            if (e.button > 0) return;
-            dragging = true;
-            moved = false;
-            startX = e.clientX - lbX;
-            startY = e.clientY - lbY;
+            if (e.target.closest('button')) return;
+            pan = { sx: e.clientX - tx, sy: e.clientY - ty };
             lbStage.setPointerCapture(e.pointerId);
         });
 
         lbStage.addEventListener('pointermove', e => {
-            if (!dragging) return;
-            if (Math.abs(e.clientX - startX - lbX) > 3 || Math.abs(e.clientY - startY - lbY) > 3) {
-                moved = true;
-            }
-            if (lbScale > 1) {
-                lbX = e.clientX - startX;
-                lbY = e.clientY - startY;
-                applyLbTransform();
-            }
+            if (!pan) return;
+            tx = e.clientX - pan.sx;
+            ty = e.clientY - pan.sy;
+            applyLbTransform();
         });
 
-        lbStage.addEventListener('pointerup', e => {
-            dragging = false;
-            if (!moved && e.target === lbStage) {
-                closeLightbox();
-            }
+        lbStage.addEventListener('pointerup', () => { pan = null; });
+        lbStage.addEventListener('dblclick', () => {
+            scale = scale > 1 ? 1 : 2.2;
+            tx = 0; ty = 0;
+            applyLbTransform();
         });
 
         document.addEventListener('keydown', e => {
-            if (e.key === 'Escape' && !lightbox.hidden) {
-                e.stopImmediatePropagation();
-                closeLightbox();
-            }
-        }, true);
+            if (!lb.hidden && e.key === 'Escape') closeLightbox();
+        });
     }
 
-    /* ================= MODULE NHÀ THẦU BÁO CÁO (BÁNH XE CÔNG TÁC) ================= */
-    const CR_STORAGE_KEY = 'gma_cr_reports';
-    let crState = { tower: '', floor: '', drawingId: '', contractor: '', reports: [] };
-    let crTool = 'pan';
+    /* ================= MODULE NHÀ THẦU BÁO CÁO (BÁNH XE CÔNG TÁC & ZOOM MƯỢT) ================= */
+    const CR_STORAGE_KEY = 'gma_contractor_report_pins_v1';
+    const CR_TASK_COLORS = [
+        '#e11d48', '#2563eb', '#059669', '#d97706',
+        '#7c3aed', '#db2777', '#0891b2', '#65a30d', '#ea580c'
+    ];
+    let crState = {
+        pins: [],
+        tower: '',
+        floor: '',
+        drawingId: '',
+        contractor: '',
+        tool: 'pan'
+    };
     const crView = { s: 1, tx: 0, ty: 0, w: 0, h: 0, fit: 1, key: '' };
-    let crWheelAnchor = null;
-    let crEditing = null;
+    let crPendingPoint = null;
+    let crEditingPinId = null;
+    let crWheelContext = null;
+    let crIsFullscreen = false;
+
+    function crToggleFullscreen(forceState) {
+        const vp = document.getElementById('crViewport');
+        const btn1 = document.getElementById('crFullscreenBtn');
+        const btn2 = document.getElementById('crViewportFsBtn');
+        if (!vp) return;
+        crIsFullscreen = typeof forceState === 'boolean' ? forceState : !crIsFullscreen;
+        vp.classList.toggle('is-fullscreen', crIsFullscreen);
+        document.body.style.overflow = crIsFullscreen ? 'hidden' : '';
+        const txt = crIsFullscreen ? '🗗 Thu nhỏ' : '⛶ Full màn';
+        if (btn1) btn1.innerHTML = txt;
+        if (btn2) btn2.innerHTML = txt;
+        requestAnimationFrame(() => {
+            crFitView();
+        });
+    }
 
     function crLoadLocal() {
         try {
             const raw = localStorage.getItem(CR_STORAGE_KEY);
-            if (raw) crState.reports = JSON.parse(raw) || [];
-        } catch (e) { crState.reports = []; }
-    }
-    function crSaveLocal() {
-        try { localStorage.setItem(CR_STORAGE_KEY, JSON.stringify(crState.reports)); } catch (e) {}
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed.pins)) crState.pins = parsed.pins;
+            }
+        } catch (e) {}
     }
 
-    function crIsLoggedIn() {
-        return !!(dfAuth && dfAuth.userId && dfAuth.role !== 'viewer');
+    function crSaveLocal() {
+        try {
+            localStorage.setItem(CR_STORAGE_KEY, JSON.stringify({ pins: crState.pins }));
+        } catch (e) {}
     }
 
     function crSyncAuthUI() {
+        const loggedIn = dfAuth && dfAuth.role && dfAuth.role !== 'viewer';
         const badge = document.getElementById('crRoleBadge');
         const logoutBtn = document.getElementById('crLogoutBtn');
-        const pinBtn = document.getElementById('crToolPin');
-        if (!badge) return;
-
-        if (crIsLoggedIn()) {
-            badge.className = 'df-role-badge admin';
-            badge.textContent = `✅ Đã đăng nhập: ${dfAuth.userName || dfAuth.userId} (Đầy đủ quyền ghim & chọn công tác)`;
-            if (logoutBtn) logoutBtn.hidden = false;
-            if (pinBtn) pinBtn.disabled = false;
-        } else {
-            badge.className = 'df-role-badge';
-            badge.textContent = '👁️ Chưa đăng nhập (Toàn bộ tài khoản đăng nhập đều ghim & chọn được)';
-            if (logoutBtn) logoutBtn.hidden = true;
+        const inp = document.getElementById('crUserIdInput');
+        if (badge) {
+            badge.className = 'df-role-badge' + (loggedIn ? ' admin' : '');
+            badge.textContent = loggedIn
+                ? `✅ Đã đăng nhập: ${dfAuth.userName || dfAuth.userId} (Quyền ghim & chọn công tác)`
+                : '👁️ Chưa đăng nhập (Toàn bộ tài khoản đăng nhập đều ghim & chọn được)';
         }
+        if (logoutBtn) logoutBtn.hidden = !loggedIn;
+        if (inp && !loggedIn) inp.placeholder = 'Nhập mã ID từ sheet user...';
     }
 
-    async function crVerifyLogin() {
-        const input = document.getElementById('crUserIdInput');
-        const userId = input?.value.trim() || '';
-        if (!userId) { alert('Vui lòng nhập Mã ID từ sheet user.'); input?.focus(); return; }
-        const btn = document.getElementById('crVerifyBtn');
-        btn.disabled = true; btn.textContent = 'ĐANG KIỂM TRA...';
-        try {
-            const res = await fetch(`${SCRIPT_URL}?action=verifyDefectUser&userId=${encodeURIComponent(userId)}&_=${Date.now()}`, { cache: 'no-store', redirect: 'follow' });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data = await res.json();
-            if (!data.verified || data.status !== 'success') throw new Error(data.message || 'Mã ID không hợp lệ.');
-
-            dfAuth = {
-                userId: data.userId || userId,
-                userName: data.userName || data.name || userId,
-                role: data.defectRole || data.role || 'member',
-                scope: data.scope || 'ALL'
-            };
-            sessionStorage.setItem('gma_defect_auth', JSON.stringify(dfAuth));
-            input.value = '';
-            crSyncAuthUI();
-            if (typeof dfApplyRoleUI === 'function') dfApplyRoleUI();
-            await dfSyncFromSheet(true).catch(() => {});
-            crRenderAll();
-        } catch (err) {
-            alert(err.message || 'Đăng nhập thất bại.');
-        } finally {
-            btn.disabled = false; btn.textContent = 'ĐĂNG NHẬP';
+    async function crLoginFromTab() {
+        const inp = document.getElementById('crUserIdInput');
+        const dfInp = document.getElementById('dfUserIdInput');
+        if (!inp || !inp.value.trim()) {
+            alert('Vui lòng nhập mã ID từ sheet user.');
+            inp?.focus();
+            return;
         }
+        if (dfInp) dfInp.value = inp.value.trim();
+        await dfVerifyAccess();
+        inp.value = '';
+        crSyncAuthUI();
+        crRenderAll();
     }
 
-    function crGetTowerTasksMap(tower) {
-        const map = {};
-        const addItem = (nhaThau, hangMuc, congTacList) => {
-            const nt = String(nhaThau || '').trim().toUpperCase();
-            if (!nt) return;
-            if (!map[nt]) {
-                map[nt] = { hangMuc: String(hangMuc || '').trim(), congTac: [] };
-            } else if (!map[nt].hangMuc && hangMuc) {
-                map[nt].hangMuc = String(hangMuc).trim();
+    function crGetTasksForSelection(tower, contractor) {
+        const tasks = [];
+        const seen = new Set();
+        const addTask = (t, hm, nt) => {
+            const clean = String(t || '').trim();
+            if (!clean) return;
+            const key = clean.toLowerCase();
+            if (!seen.has(key)) {
+                seen.add(key);
+                tasks.push({ task: clean, category: hm || 'Nhôm kính', contractor: nt || contractor || '' });
             }
-            (congTacList || []).forEach(ct => {
-                const clean = String(ct || '').trim();
-                if (clean && !map[nt].congTac.some(x => x.toLowerCase() === clean.toLowerCase())) {
-                    map[nt].congTac.push(clean);
-                }
-            });
         };
 
-        // 1. Lấy nền từ database theo tháp đang chọn
-        (database[tower] || []).forEach(item => {
-            addItem(item.nhaThau, item.hangMuc, item.congTac || []);
+        const towersToCheck = tower ? [tower] : Object.keys(database);
+        towersToCheck.forEach(tw => {
+            (database[tw] || []).forEach(entry => {
+                if (!contractor || entry.nhaThau === contractor) {
+                    (entry.congTac || []).forEach(ct => addTask(ct, entry.hangMuc, entry.nhaThau));
+                }
+            });
         });
 
-        // 2. Ánh xạ trực tiếp nhà thầu, hạng mục, công tác từ tab Quản Lý Nhân Lực (#nlTableBody)
-        document.querySelectorAll('#nlTableBody tr').forEach(tr => {
-            const cols = tr.querySelectorAll('td');
-            if (cols.length < 5) return;
-            const tangText = cols[1].innerText.trim(); // VD: "Tầng 12 - Tháp B2"
-            const hangMuc = cols[2].innerText.trim();
-            const nhaThau = cols[3].innerText.trim();
-            const congTac = cols[4].innerText.trim();
+        if (!tasks.length && contractor) {
+            Object.keys(database).forEach(tw => {
+                (database[tw] || []).forEach(entry => {
+                    if (entry.nhaThau === contractor) {
+                        (entry.congTac || []).forEach(ct => addTask(ct, entry.hangMuc, entry.nhaThau));
+                    }
+                });
+            });
+        }
 
-            if (!tower || tangText.toLowerCase().includes(tower.toLowerCase())) {
-                addItem(nhaThau, hangMuc, congTac ? [congTac] : []);
-            }
-        });
-
-        return map;
+        if (!tasks.length) {
+            ['Vận chuyển vật tư', 'Lắp đặt khung phụ', 'Lắp khung chính', 'Lắp đặt kính', 'Bắn Silicone', 'Vệ sinh'].forEach(ct => {
+                addTask(ct, 'Nhôm kính', contractor || 'VIỆT ANH');
+            });
+        }
+        return tasks;
     }
 
-    function crSyncSelectors() {
-        const twSel = document.getElementById('crTowerSelect');
-        const flSel = document.getElementById('crFloorSelect');
-        const drSel = document.getElementById('crDrawingSelect');
-        const ntSel = document.getElementById('crContractorSelect');
-        if (!twSel || !flSel || !drSel || !ntSel) return;
-
-        twSel.innerHTML = DF_TOWER_LIST.map(t => `<option value="${escAttr(t)}">${esc(t)}</option>`).join('');
-        if (!crState.tower || !DF_TOWER_LIST.includes(crState.tower)) crState.tower = dfState.currentTower || 'Tháp A';
-        twSel.value = crState.tower;
-
-        const floors = dfGetFloorsForTower(crState.tower);
-        flSel.innerHTML = `<option value="">Tất cả tầng</option>` + floors.map(f => `<option value="${escAttr(f)}">${esc(f)}</option>`).join('');
-        if (crState.floor && !floors.includes(crState.floor)) crState.floor = '';
-        flSel.value = crState.floor;
-
-        const visibleDrawings = dfState.drawings.filter(d => dfDrawingMatchesTowerFloor(d, crState.tower, crState.floor));
-        const currentDr = visibleDrawings.find(d => d.id === crState.drawingId) || visibleDrawings[0];
-        crState.drawingId = currentDr ? currentDr.id : '';
-        drSel.innerHTML = visibleDrawings.length
-            ? visibleDrawings.map(d => `<option value="${escAttr(d.id)}">${esc(d.name + (d.isTypical ? ' [Điển hình]' : ''))}</option>`).join('')
-            : '<option value="">-- Chưa có mặt bằng --</option>';
-        if (currentDr) drSel.value = currentDr.id;
-
-        const contractors = Object.keys(crGetTowerTasksMap(crState.tower || 'Tháp A'));
-        ntSel.innerHTML = `<option value="">Tất cả nhà thầu (Chọn trên bánh xe)</option>` +
-            contractors.map(nt => `<option value="${escAttr(nt)}">${esc(nt)}</option>`).join('');
-        if (crState.contractor && !contractors.includes(crState.contractor)) crState.contractor = '';
-        ntSel.value = crState.contractor;
-
-        crRenderTasksPreview();
+    function crGetAllContractors() {
+        const set = new Set(DF_ALL_CONTRACTORS);
+        Object.values(database).forEach(arr => arr.forEach(x => x.nhaThau && set.add(x.nhaThau)));
+        return Array.from(set);
     }
 
     function crRenderTasksPreview() {
         const box = document.getElementById('crTasksPreview');
         if (!box) return;
-        const map = crGetTowerTasksMap(crState.tower || 'Tháp A');
-        if (crState.contractor && map[crState.contractor]) {
-            const bg = dfGetContractorColor(crState.contractor);
-            box.innerHTML = `<span class="df-cc-title">⚙️ Công tác của <b>${esc(crState.contractor)}</b> (${esc(map[crState.contractor].hangMuc)}):</span>` +
-                map[crState.contractor].congTac.map(t => `<span class="cr-task-chip" style="border-color:${bg};"><span style="width:8px;height:8px;border-radius:50%;background:${bg};display:inline-block;"></span>${esc(t)}</span>`).join('');
-        } else {
-            const list = Object.keys(map);
-            box.innerHTML = `<span class="df-cc-title">🏗️ Nhà thầu tại ${esc(crState.tower || 'Tháp A')} (bật “Ghim công tác” & click mặt bằng để mở bánh xe):</span>` +
-                list.map(nt => {
-                    const bg = dfGetContractorColor(nt);
-                    return `<span class="cr-task-chip" style="border-color:${bg};"><span style="width:8px;height:8px;border-radius:50%;background:${bg};display:inline-block;"></span>${esc(nt)} (${map[nt].congTac.length} công tác)</span>`;
-                }).join('');
-        }
+        const co = crState.contractor || '';
+        const tasks = crGetTasksForSelection(crState.tower, co);
+        const legendHtml = `<div class="cr-legend-row">` +
+            tasks.map((item, idx) => {
+                const bg = CR_TASK_COLORS[idx % CR_TASK_COLORS.length];
+                return `<span class="cr-task-chip" title="${escAttr(item.task)} (${escAttr(item.category)})"><span class="cr-task-num" style="background:${bg};">${idx + 1}</span><span>${esc(item.task)}</span></span>`;
+            }).join('') +
+            `</div>`;
+        box.innerHTML = `<span class="df-cc-title">🎡 Công tác bánh xe (${co || 'Tất cả nhà thầu'}):</span>` + legendHtml;
     }
 
-    function crSetTool(tool) {
-        if (tool === 'wheel' && !crIsLoggedIn()) {
-            alert('Vui lòng đăng nhập mã ID trước khi ghim báo cáo!');
-            document.getElementById('crUserIdInput')?.focus();
-            return;
-        }
-        crTool = tool;
-        document.getElementById('crToolPan')?.classList.toggle('active', tool === 'pan');
-        document.getElementById('crToolPin')?.classList.toggle('active', tool === 'wheel');
-        document.getElementById('crViewport')?.classList.toggle('pinning', tool === 'wheel');
-        const hint = document.getElementById('crPinHint');
-        if (hint) hint.hidden = tool !== 'wheel';
+    function crSyncSelectors() {
+        const towerSel = document.getElementById('crTowerSelect');
+        const floorSel = document.getElementById('crFloorSelect');
+        const drSel = document.getElementById('crDrawingSelect');
+        const coSel = document.getElementById('crContractorSelect');
+        if (!towerSel || !floorSel || !drSel || !coSel) return;
+
+        const allowedTowers = dfGetAllowedTowers();
+        towerSel.innerHTML = ['Tất cả tháp', ...allowedTowers]
+            .map(t => `<option value="${escAttr(t === 'Tất cả tháp' ? '' : t)}">${esc(t)}</option>`)
+            .join('');
+        if (crState.tower && !allowedTowers.includes(crState.tower)) crState.tower = '';
+        towerSel.value = crState.tower || '';
+
+        const activeTower = crState.tower || allowedTowers[0] || 'Tháp A';
+        const floors = dfGetFloorsForTower(activeTower);
+        floorSel.innerHTML = `<option value="">Tất cả tầng</option>` +
+            floors.map(fl => `<option value="${escAttr(fl)}">${esc(fl)}</option>`).join('');
+        if (crState.floor && !floors.includes(crState.floor)) crState.floor = '';
+        floorSel.value = crState.floor || '';
+
+        const visibleDrawings = dfState.drawings.filter(d => {
+            const drTower = d.tower || dfTowerDisplayFromToken(dfExtractTower(d.name));
+            if (drTower && !allowedTowers.includes(drTower)) return false;
+            return dfDrawingMatchesTowerFloor(d, crState.tower, crState.floor);
+        });
+        const currentDr = visibleDrawings.find(d => d.id === crState.drawingId) || visibleDrawings[0] || dfState.drawings[0];
+        crState.drawingId = currentDr ? currentDr.id : '';
+
+        const listForDropdown = visibleDrawings.length ? visibleDrawings : dfState.drawings;
+        drSel.innerHTML = listForDropdown.length
+            ? listForDropdown.map(d => `<option value="${escAttr(d.id)}">${esc(d.name)}</option>`).join('')
+            : '<option value="">-- Chưa có mặt bằng --</option>';
+        if (currentDr) drSel.value = currentDr.id;
+
+        const contractors = crGetAllContractors();
+        coSel.innerHTML = `<option value="">Tất cả nhà thầu (chọn ở bánh xe)</option>` +
+            contractors.map(c => `<option value="${escAttr(c)}">${esc(c)}</option>`).join('');
+        coSel.value = crState.contractor || '';
     }
 
     function crDrawView() {
@@ -6419,6 +6429,10 @@
         crView.ty = Math.min(vp.clientHeight - 60, Math.max(60 - crView.h * crView.s, crView.ty));
         stage.style.transform = `translate(${crView.tx}px,${crView.ty}px) scale(${crView.s})`;
         stage.style.setProperty('--inv', 1 / crView.s);
+        const zoomBadge = document.getElementById('crZoomPercent');
+        if (zoomBadge && crView.fit) {
+            zoomBadge.textContent = `🔍 ${Math.round((crView.s / crView.fit) * 100)}%`;
+        }
     }
 
     function crFitView() {
@@ -6432,6 +6446,7 @@
     }
 
     function crZoomAt(factor, cx, cy) {
+        if (!crView.w) return;
         const s = Math.min(crView.fit * 12, Math.max(crView.fit * 0.4, crView.s * factor));
         crView.tx = cx - (cx - crView.tx) * s / crView.s;
         crView.ty = cy - (cy - crView.ty) * s / crView.s;
@@ -6439,89 +6454,134 @@
         crDrawView();
     }
 
-    function crGetFilteredReports() {
-        return crState.reports.filter(r => {
-            if (crState.drawingId && r.drawingId !== crState.drawingId) return false;
-            if (crState.tower && r.tower && r.tower !== crState.tower) return false;
-            if (crState.floor && r.floor && r.floor !== crState.floor) return false;
-            if (crState.contractor && r.contractor !== crState.contractor) return false;
-            return true;
-        });
+    function crSetTool(tool) {
+        crState.tool = tool === 'wheel' ? 'wheel' : 'pan';
+        const isWheel = crState.tool === 'wheel';
+        document.getElementById('crToolPan')?.classList.toggle('active', !isWheel);
+        document.getElementById('crToolPin')?.classList.toggle('active', isWheel);
+        document.getElementById('crFsPanBtn')?.classList.toggle('active', !isWheel);
+        document.getElementById('crFsPinBtn')?.classList.toggle('active', isWheel);
+        document.getElementById('crViewport')?.classList.toggle('pinning', isWheel);
+        const hint = document.getElementById('crPinHint');
+        if (hint) hint.hidden = !isWheel;
+    }
+
+    function crGetTaskIndex(taskName, tower, contractor) {
+        const tasks = crGetTasksForSelection(tower || crState.tower, contractor || crState.contractor);
+        const idx = tasks.findIndex(t => t.task.trim().toLowerCase() === String(taskName || '').trim().toLowerCase());
+        return idx >= 0 ? idx : 0;
     }
 
     function crRenderPlan() {
         crSyncSelectors();
-        const dr = dfState.drawings.find(d => d.id === crState.drawingId);
+        crRenderTasksPreview();
+        const current = dfState.drawings.find(d => d.id === crState.drawingId) || dfState.drawings[0];
         const empty = document.getElementById('crPlanEmpty');
         const stage = document.getElementById('crStage');
         const img = document.getElementById('crPlanImg');
         const pinsEl = document.getElementById('crPins');
         const statsEl = document.getElementById('crPlanStats');
 
-        empty.hidden = !!dr;
-        stage.hidden = !dr;
-        if (!dr) { pinsEl.innerHTML = ''; statsEl.innerHTML = ''; return; }
+        empty.hidden = !!current;
+        stage.hidden = !current;
+        document.getElementById('crToolPin').disabled = !current;
+
+        if (!current) {
+            pinsEl.innerHTML = '';
+            statsEl.innerHTML = '';
+            return;
+        }
 
         img.onload = () => {
-            crView.w = img.naturalWidth || dr.width || 1600;
-            crView.h = img.naturalHeight || dr.height || 1100;
+            crView.w = img.naturalWidth || current.width || 1600;
+            crView.h = img.naturalHeight || current.height || 1100;
             stage.style.width = crView.w + 'px';
             stage.style.height = crView.h + 'px';
-            if (crView.key !== dr.id) { crView.key = dr.id; crFitView(); } else crDrawView();
+            if (crView.key !== current.id) {
+                crView.key = current.id;
+                crFitView();
+            } else {
+                crDrawView();
+            }
         };
-        if (img.getAttribute('src') !== dr.url) img.src = dr.url;
-        crView.w = dr.width || 1600;
-        crView.h = dr.height || 1100;
+        if (img.getAttribute('src') !== current.url) img.src = current.url;
+        crView.w = current.width || 1600;
+        crView.h = current.height || 1100;
         stage.style.width = crView.w + 'px';
         stage.style.height = crView.h + 'px';
-        if (crView.key !== dr.id) { crView.key = dr.id; crFitView(); }
+        if (crView.key !== current.id) {
+            crView.key = current.id;
+            crFitView();
+        }
 
-        const items = crGetFilteredReports();
-        pinsEl.innerHTML = items.map(r => {
-            const bg = dfGetContractorColor(r.contractor);
-            const fg = dfGetContrastText(bg);
-            const cls = r.status === 'Đã xong' ? 'st-done' : '';
-            return `<button type="button" class="cr-pin ${cls}" style="left:${+r.x}%;top:${+r.y}%;background:${bg};color:${fg};" data-cruid="${escAttr(r.uid)}" title="${escAttr(r.contractor + ' · ' + r.task + ' (' + r.progress + '%)')}">${esc(r.task)} · ${esc(r.progress)}%</button>`;
+        const pinsOnPlan = crState.pins.filter(p => p.drawingId === current.id && (!crState.contractor || p.contractor === crState.contractor));
+        pinsEl.innerHTML = pinsOnPlan.map(p => {
+            const tIdx = crGetTaskIndex(p.task, p.tower, p.contractor);
+            const bg = CR_TASK_COLORS[tIdx % CR_TASK_COLORS.length];
+            const stCls = p.status === 'Đã xong' ? 'st-done' : 'st-prog';
+            const tip = `#${tIdx + 1} · ${p.task} (${p.contractor || '—'} · ${p.progress ?? 100}% · ${p.status})`;
+            return `<button type="button" class="cr-pin ${stCls}" title="${escAttr(tip)}" style="left:${+p.x}%;top:${+p.y}%;background:${bg};" data-pinid="${escAttr(p.id)}">${tIdx + 1}</button>`;
         }).join('');
 
-        const doneCount = items.filter(r => r.status === 'Đã xong').length;
-        statsEl.innerHTML = `<span class="df-chip">Tổng ghim: ${items.length}</span>
+        const doneCount = pinsOnPlan.filter(p => p.status === 'Đã xong').length;
+        const progCount = pinsOnPlan.length - doneCount;
+        const zoomPct = crView.fit ? Math.round((crView.s / crView.fit) * 100) : 100;
+        statsEl.innerHTML = `
+            <span class="df-chip" id="crZoomPercent" style="border-color:var(--accent-color);color:var(--accent-color);">🔍 ${zoomPct}%</span>
+            <span class="df-chip">Điểm ghim: ${pinsOnPlan.length}</span>
             <span class="df-chip s-done">Đã xong: ${doneCount}</span>
-            <span class="df-chip s-prog">Đang làm: ${items.length - doneCount}</span>`;
+            <span class="df-chip s-prog">Đang làm: ${progCount}</span>
+        `;
     }
 
     function crRenderTable() {
+        const tbody = document.getElementById('crTableBody');
+        const stats = document.getElementById('crTotalStats');
+        if (!tbody) return;
         const q = (document.getElementById('crFilterSearch')?.value || '').trim().toLowerCase();
         const st = document.getElementById('crFilterStatus')?.value || '';
-        const items = crGetFilteredReports().filter(r =>
-            (!st || r.status === st) &&
-            (!q || `${r.contractor} ${r.hangMuc} ${r.task} ${r.area} ${r.note}`.toLowerCase().includes(q))
-        );
 
-        const totalEl = document.getElementById('crTotalStats');
-        if (totalEl) totalEl.innerHTML = `<span class="df-chip">${items.length} bản ghi</span>`;
+        const filtered = crState.pins.filter(p => {
+            if (crState.tower && p.tower && p.tower !== crState.tower) return false;
+            if (crState.floor && p.floor && p.floor !== crState.floor) return false;
+            if (crState.contractor && p.contractor !== crState.contractor) return false;
+            if (st && p.status !== st) return false;
+            if (q) {
+                const hay = `${p.date} ${p.tower} ${p.floor} ${p.contractor} ${p.category} ${p.task} ${p.area} ${p.reporter}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
 
-        const tbody = document.getElementById('crTableBody');
-        if (!tbody) return;
-        if (!items.length) {
-            tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:20px;color:var(--text-muted);">Chưa có báo cáo công tác nào. Bật “🎯 Ghim công tác (Bánh xe)” rồi click lên mặt bằng!</td></tr>';
+        if (stats) {
+            const done = filtered.filter(p => p.status === 'Đã xong').length;
+            stats.innerHTML = `<span class="df-chip">Tổng: ${filtered.length}</span><span class="df-chip s-done">Đã xong: ${done}</span><span class="df-chip s-prog">Đang làm: ${filtered.length - done}</span>`;
+        }
+
+        if (!filtered.length) {
+            tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:20px;color:var(--text-muted);">Chưa có điểm báo cáo nào. Chuyển sang chế độ “🎯 Ghim công tác (Bánh xe)” và chạm lên mặt bằng để ghim.</td></tr>';
             return;
         }
-        tbody.innerHTML = items.map(r => {
-            const bg = dfGetContractorColor(r.contractor);
-            const fg = dfGetContrastText(bg);
-            const stCls = r.status === 'Đã xong' ? 's-done' : 's-prog';
+
+        tbody.innerHTML = filtered.map(p => {
+            const tIdx = crGetTaskIndex(p.task, p.tower, p.contractor);
+            const bg = CR_TASK_COLORS[tIdx % CR_TASK_COLORS.length];
+            const loc = [p.tower, p.floor].filter(Boolean).join(' - ') || '—';
+            const badgeCls = p.status === 'Đã xong' ? 's-done' : 's-prog';
             return `<tr>
-                <td>${esc(r.date || getTodayString())}</td>
-                <td><strong>${esc(r.tower)}</strong><br><small style="color:var(--text-muted);">${esc(r.floor || 'Tất cả')}</small></td>
-                <td><span class="df-contractor-badge" style="background:${bg};color:${fg};">${esc(r.contractor)}</span></td>
-                <td>${esc(r.hangMuc)}</td>
-                <td><strong>${esc(r.task)}</strong></td>
-                <td>${esc(r.area || '—')}</td>
-                <td><strong>${esc(r.progress)}%</strong></td>
-                <td><span class="df-chip ${stCls}">${esc(r.status)}</span></td>
-                <td>${esc(r.reportedBy || '—')}</td>
-                <td><button type="button" class="defect-btn" style="padding:4px 10px;" onclick="crOpenReport('${escAttr(r.uid)}')">✏️ Sửa</button></td>
+                <td>${esc(p.date || '')}</td>
+                <td>${esc(loc)}</td>
+                <td><strong>${esc(p.contractor || '—')}</strong></td>
+                <td>${esc(p.category || '—')}</td>
+                <td><span class="df-task-badge" style="background:${bg};"><span class="cr-task-num" style="background:rgba(0,0,0,0.25);width:17px;height:17px;font-size:10px;">${tIdx + 1}</span> ${esc(p.task)}</span></td>
+                <td>${esc(p.area || '—')}</td>
+                <td><strong>${esc(p.progress ?? 100)}%</strong></td>
+                <td><span class="df-chip ${badgeCls}">${esc(p.status)}</span></td>
+                <td>${esc(p.reporter || 'Khách')}</td>
+                <td style="white-space:nowrap;">
+                    <button type="button" class="defect-btn" style="padding:4px 9px;" onclick="crOpenEditPin('${escAttr(p.id)}')">✏️ Sửa</button>
+                    <button type="button" class="delete-btn" onclick="crDeletePin('${escAttr(p.id)}')">Xóa</button>
+                </td>
             </tr>`;
         }).join('');
     }
@@ -6532,237 +6592,381 @@
     }
 
     function crCloseWheel() {
-        document.getElementById('crWheelBackdrop').hidden = true;
-        document.getElementById('crTaskWheel').hidden = true;
-        document.getElementById('crTaskWheel').innerHTML = '';
-        crWheelAnchor = null;
-    }
-
-    function crOpenWheel(clientX, clientY, pctX, pctY, selectedContractor = '') {
-        crWheelAnchor = { clientX, clientY, pctX, pctY };
         const wheel = document.getElementById('crTaskWheel');
         const backdrop = document.getElementById('crWheelBackdrop');
-        const map = crGetTowerTasksMap(crState.tower || 'Tháp A');
-        const contractors = Object.keys(map);
-        const activeContractor = selectedContractor || crState.contractor;
-
-        const isTaskStep = !!(activeContractor && map[activeContractor]);
-        const items = isTaskStep ? map[activeContractor].congTac : contractors;
-        if (!items.length) { alert('Chưa có công tác cho tháp/nhà thầu này.'); return; }
-
-        const radius = Math.min(155, Math.max(105, items.length * 16));
-        const safeX = Math.min(window.innerWidth - radius - 75, Math.max(radius + 75, clientX));
-        const safeY = Math.min(window.innerHeight - radius - 45, Math.max(radius + 55, clientY));
-
-        wheel.style.left = safeX + 'px';
-        wheel.style.top = safeY + 'px';
-
-        const ringSize = radius * 2;
-        let html = `<div class="cr-wheel-ring" style="width:${ringSize}px;height:${ringSize}px;"></div>`;
-        if (isTaskStep && !crState.contractor && contractors.length > 1) {
-            html += `<button type="button" class="cr-wheel-back" id="crWheelBackBtn">← Đổi nhà thầu</button>`;
-        }
-        html += `<button type="button" class="cr-wheel-hub" id="crWheelHubBtn" title="Bấm để đóng">
-            <span>${isTaskStep ? esc(activeContractor) : 'CHỌN<br>NHÀ THẦU'}</span>
-            <small>✕ Đóng</small>
-        </button>`;
-
-        items.forEach((label, i) => {
-            const angle = (-Math.PI / 2) + (2 * Math.PI * i / items.length);
-            const tx = Math.round(Math.cos(angle) * radius);
-            const ty = Math.round(Math.sin(angle) * radius);
-            const bg = isTaskStep ? dfGetContractorColor(activeContractor) : dfGetContractorColor(label);
-            const fg = dfGetContrastText(bg);
-            const delay = (i * 22) + 'ms';
-            html += `<button type="button" class="cr-wheel-item" data-idx="${i}"
-                style="--tx:${tx}px;--ty:${ty}px;background:${bg};color:${fg};animation-delay:${delay};"
-                title="${escAttr(label)}">${esc(label)}</button>`;
-        });
-
-        wheel.innerHTML = html;
-        backdrop.hidden = false;
-        wheel.hidden = false;
-
-        document.getElementById('crWheelHubBtn')?.addEventListener('click', crCloseWheel);
-        document.getElementById('crWheelBackBtn')?.addEventListener('click', () => {
-            crOpenWheel(clientX, clientY, pctX, pctY, '');
-        });
-
-        wheel.querySelectorAll('.cr-wheel-item').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const label = items[Number(btn.dataset.idx)];
-                if (!isTaskStep) {
-                    crOpenWheel(clientX, clientY, pctX, pctY, label);
-                } else {
-                    const anchor = { ...crWheelAnchor };
-                    crCloseWheel();
-                    crOpenForm({
-                        uid: dfUid(),
-                        drawingId: crState.drawingId,
-                        tower: crState.tower,
-                        floor: crState.floor,
-                        contractor: activeContractor,
-                        hangMuc: map[activeContractor]?.hangMuc || '',
-                        task: label,
-                        x: anchor.pctX,
-                        y: anchor.pctY,
-                        progress: 100,
-                        status: 'Đã xong',
-                        area: '',
-                        note: '',
-                        date: getTodayString(),
-                        reportedBy: dfAuth.userName || dfAuth.userId
-                    }, true);
-                }
-            });
-        });
+        if (wheel) { wheel.hidden = true; wheel.innerHTML = ''; }
+        if (backdrop) backdrop.hidden = true;
+        crWheelContext = null;
     }
 
-    function crOpenForm(base, isNew) {
-        crEditing = { base, isNew };
+    function crOpenTaskWheel(clientX, clientY, point) {
+        const wheel = document.getElementById('crTaskWheel');
+        const backdrop = document.getElementById('crWheelBackdrop');
+        if (!wheel || !backdrop) return;
+
+        crWheelContext = {
+            clientX,
+            clientY,
+            point,
+            step: crState.contractor ? 'tasks' : 'contractors',
+            selectedContractor: crState.contractor || ''
+        };
+
+        const renderStep = () => {
+            wheel.innerHTML = '';
+            const pad = 115;
+            const cx = Math.min(window.innerWidth - pad, Math.max(pad, clientX));
+            const cy = Math.min(window.innerHeight - pad, Math.max(pad, clientY));
+            wheel.style.left = cx + 'px';
+            wheel.style.top = cy + 'px';
+
+            let options = [];
+            let hubTitle = '';
+            if (crWheelContext.step === 'contractors') {
+                hubTitle = 'CHỌN\nNHÀ THẦU';
+                options = crGetAllContractors().map((co, i) => ({
+                    label: co,
+                    bg: dfGetContractorColor(co),
+                    onSelect: () => {
+                        crWheelContext.selectedContractor = co;
+                        crWheelContext.step = 'tasks';
+                        renderStep();
+                    }
+                }));
+            } else {
+                const co = crWheelContext.selectedContractor;
+                hubTitle = `${co || 'CÔNG TÁC'}\n(Đóng)`;
+                const tasks = crGetTasksForSelection(crState.tower, co);
+                options = tasks.map((item, i) => ({
+                    label: `${i + 1}. ${item.task}`,
+                    bg: CR_TASK_COLORS[i % CR_TASK_COLORS.length],
+                    onSelect: () => {
+                        const chosenPoint = { ...crWheelContext.point };
+                        crCloseWheel();
+                        crOpenFormForNew(chosenPoint, item);
+                    }
+                }));
+            }
+
+            const count = options.length || 1;
+            const radius = Math.min(155, Math.max(105, count * 16));
+            const ringSize = radius * 2 + 54;
+
+            const ring = document.createElement('div');
+            ring.className = 'cr-wheel-ring';
+            ring.style.width = ringSize + 'px';
+            ring.style.height = ringSize + 'px';
+            wheel.appendChild(ring);
+
+            if (crWheelContext.step === 'tasks' && !crState.contractor) {
+                const backBtn = document.createElement('button');
+                backBtn.type = 'button';
+                backBtn.className = 'cr-wheel-back';
+                backBtn.textContent = '‹ Đổi nhà thầu';
+                backBtn.onclick = e => {
+                    e.stopPropagation();
+                    crWheelContext.step = 'contractors';
+                    renderStep();
+                };
+                wheel.appendChild(backBtn);
+            }
+
+            const hub = document.createElement('button');
+            hub.type = 'button';
+            hub.className = 'cr-wheel-hub';
+            hub.innerHTML = hubTitle.replace(/\n/g, '<br>');
+            hub.onclick = e => { e.stopPropagation(); crCloseWheel(); };
+            wheel.appendChild(hub);
+
+            options.forEach((opt, idx) => {
+                const angle = (idx / count) * Math.PI * 2 - Math.PI / 2;
+                const tx = Math.round(Math.cos(angle) * radius);
+                const ty = Math.round(Math.sin(angle) * radius);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'cr-wheel-item';
+                btn.textContent = opt.label;
+                btn.title = opt.label;
+                btn.style.background = opt.bg;
+                btn.style.color = dfGetContrastText(opt.bg);
+                btn.style.setProperty('--tx', tx + 'px');
+                btn.style.setProperty('--ty', ty + 'px');
+                btn.style.animationDelay = (idx * 22) + 'ms';
+                btn.onclick = e => { e.stopPropagation(); opt.onSelect(); };
+                wheel.appendChild(btn);
+            });
+
+            backdrop.hidden = false;
+            wheel.hidden = false;
+        };
+
+        renderStep();
+    }
+
+    function crOpenFormForNew(point, taskItem) {
+        crEditingPinId = null;
+        crPendingPoint = point;
         const form = document.getElementById('crForm');
         form.reset();
-        document.getElementById('crFormTitle').textContent = isNew ? 'Ghim báo cáo mới' : 'Chỉnh sửa báo cáo công tác';
-        document.getElementById('crFormMeta').textContent = `${base.tower}${base.floor ? ' - ' + base.floor : ''} · Toạ độ (${(+base.x).toFixed(1)}%, ${(+base.y).toFixed(1)}%)`;
-        form.elements.contractor.value = base.contractor || '';
-        form.elements.category.value = base.hangMuc || '';
-        form.elements.task.value = base.task || '';
-        form.elements.area.value = base.area || '';
-        form.elements.progress.value = base.progress ?? 100;
-        form.elements.status.value = base.status || 'Đã xong';
-        form.elements.note.value = base.note || '';
-        document.getElementById('crDeleteBtn').hidden = isNew;
+        const dr = dfState.drawings.find(d => d.id === point.drawingId);
+        const tower = crState.tower || (dr && dr.tower) || '';
+        const floor = crState.floor || (!dr?.isTypical ? dr?.floor : '') || '';
+        document.getElementById('crFormTitle').textContent = '🎯 Ghim báo cáo công tác mới';
+        document.getElementById('crFormMeta').textContent = `${dr ? dr.name : ''} · ${[tower, floor].filter(Boolean).join(' - ') || 'Chưa chọn tầng'} · (${point.x}%, ${point.y}%)`;
+        form.elements.contractor.value = taskItem.contractor || crState.contractor || '';
+        form.elements.category.value = taskItem.category || 'Nhôm kính';
+        form.elements.task.value = taskItem.task;
+        form.elements.progress.value = '100';
+        form.elements.status.value = 'Đã xong';
+        document.getElementById('crDeleteBtn').hidden = true;
         document.getElementById('crModal').hidden = false;
-        setTimeout(() => form.elements.area.focus(), 50);
+        form.elements.area.focus();
     }
 
-    window.crOpenReport = function(uid) {
-        if (!crIsLoggedIn()) {
-            alert('Vui lòng đăng nhập mã ID để chỉnh sửa báo cáo.');
-            return;
-        }
-        const r = crState.reports.find(x => x.uid === uid);
-        if (r) crOpenForm(r, false);
+    window.crOpenEditPin = function(pinId) {
+        const pin = crState.pins.find(p => p.id === pinId);
+        if (!pin) return;
+        crEditingPinId = pin.id;
+        crPendingPoint = null;
+        const form = document.getElementById('crForm');
+        form.reset();
+        const dr = dfState.drawings.find(d => d.id === pin.drawingId);
+        document.getElementById('crFormTitle').textContent = '✏️ Cập nhật điểm báo cáo';
+        document.getElementById('crFormMeta').textContent = `${dr ? dr.name : ''} · Ngày ${pin.date || ''} · Người báo cáo: ${pin.reporter || 'Khách'}`;
+        form.elements.contractor.value = pin.contractor || '';
+        form.elements.category.value = pin.category || '';
+        form.elements.task.value = pin.task || '';
+        form.elements.area.value = pin.area || '';
+        form.elements.progress.value = pin.progress ?? 100;
+        form.elements.status.value = pin.status || 'Đã xong';
+        form.elements.note.value = pin.note || '';
+        document.getElementById('crDeleteBtn').hidden = false;
+        document.getElementById('crModal').hidden = false;
     };
+
+    window.crDeletePin = function(pinId) {
+        if (!confirm('Xóa điểm báo cáo này?')) return;
+        crState.pins = crState.pins.filter(p => p.id !== pinId);
+        crSaveLocal();
+        crRenderAll();
+    };
+
+    function crCloseModal() {
+        document.getElementById('crModal').hidden = true;
+        crPendingPoint = null;
+        crEditingPinId = null;
+    }
 
     function initContractorReportModule() {
         crLoadLocal();
-        document.getElementById('crVerifyBtn')?.addEventListener('click', crVerifyLogin);
+        crSyncAuthUI();
+        crSyncSelectors();
+        crRenderAll();
+
+        document.getElementById('crVerifyBtn')?.addEventListener('click', crLoginFromTab);
         document.getElementById('crUserIdInput')?.addEventListener('keydown', e => {
-            if (e.key === 'Enter') { e.preventDefault(); crVerifyLogin(); }
+            if (e.key === 'Enter') { e.preventDefault(); crLoginFromTab(); }
         });
         document.getElementById('crLogoutBtn')?.addEventListener('click', () => {
             dfLogout();
-            crSetTool('pan');
             crSyncAuthUI();
+            crRenderAll();
         });
 
         document.getElementById('crTowerSelect')?.addEventListener('change', e => {
-            crState.tower = e.target.value; crState.floor = ''; crState.contractor = ''; crView.key = ''; crRenderAll();
+            crState.tower = e.target.value;
+            crState.floor = '';
+            crState.drawingId = '';
+            crView.key = '';
+            crRenderAll();
         });
         document.getElementById('crFloorSelect')?.addEventListener('change', e => {
-            crState.floor = e.target.value; crView.key = ''; crRenderAll();
+            crState.floor = e.target.value;
+            crView.key = '';
+            crRenderAll();
         });
         document.getElementById('crDrawingSelect')?.addEventListener('change', e => {
-            crState.drawingId = e.target.value; crView.key = ''; crRenderAll();
+            crState.drawingId = e.target.value;
+            crView.key = '';
+            crRenderAll();
         });
         document.getElementById('crContractorSelect')?.addEventListener('change', e => {
-            crState.contractor = e.target.value; crRenderAll();
+            crState.contractor = e.target.value;
+            crRenderAll();
         });
 
         document.getElementById('crToolPan')?.addEventListener('click', () => crSetTool('pan'));
-        document.getElementById('crToolPin')?.addEventListener('click', () => crSetTool(crTool === 'wheel' ? 'pan' : 'wheel'));
-        document.getElementById('crWheelBackdrop')?.addEventListener('click', crCloseWheel);
+        document.getElementById('crToolPin')?.addEventListener('click', () => crSetTool('wheel'));
+        document.getElementById('crFsPanBtn')?.addEventListener('click', () => crSetTool('pan'));
+        document.getElementById('crFsPinBtn')?.addEventListener('click', () => crSetTool('wheel'));
+        document.getElementById('crFullscreenBtn')?.addEventListener('click', () => crToggleFullscreen());
+        document.getElementById('crViewportFsBtn')?.addEventListener('click', () => crToggleFullscreen());
 
         document.getElementById('crClearLocalBtn')?.addEventListener('click', () => {
-            if (!crIsLoggedIn()) { alert('Vui lòng đăng nhập trước.'); return; }
-            if (!confirm('Xóa toàn bộ ghim báo cáo trên mặt bằng đang chọn?')) return;
-            crState.reports = crState.reports.filter(r => r.drawingId !== crState.drawingId);
-            crSaveLocal(); crRenderAll();
+            const dr = dfState.drawings.find(d => d.id === crState.drawingId) || dfState.drawings[0];
+            if (!dr) return;
+            const count = crState.pins.filter(p => p.drawingId === dr.id).length;
+            if (!count) return alert('Mặt bằng này chưa có điểm ghim nào.');
+            if (!confirm(`Xóa ${count} điểm ghim trên mặt bằng "${dr.name}"?`)) return;
+            crState.pins = crState.pins.filter(p => p.drawingId !== dr.id);
+            crSaveLocal();
+            crRenderAll();
         });
 
         document.getElementById('crFilterSearch')?.addEventListener('input', crRenderTable);
         document.getElementById('crFilterStatus')?.addEventListener('change', crRenderTable);
 
         const vp = document.getElementById('crViewport');
-        if (vp) {
-            document.getElementById('crZoomIn')?.addEventListener('click', () => crZoomAt(1.4, vp.clientWidth / 2, vp.clientHeight / 2));
-            document.getElementById('crZoomOut')?.addEventListener('click', () => crZoomAt(1 / 1.4, vp.clientWidth / 2, vp.clientHeight / 2));
-            document.getElementById('crZoomFit')?.addEventListener('click', crFitView);
+        let drag = null, pinch = null, moved = false;
 
-            let dragging = false, moved = false, startX = 0, startY = 0, lastX = 0, lastY = 0, pinHit = null;
-            vp.addEventListener('pointerdown', e => {
-                if (e.target.closest('.df-zoom-controls') || e.button > 0) return;
-                dragging = true; moved = false;
-                startX = lastX = e.clientX; startY = lastY = e.clientY;
-                pinHit = e.target.closest('.cr-pin');
-                vp.setPointerCapture(e.pointerId);
-            });
-            vp.addEventListener('pointermove', e => {
-                if (!dragging) return;
-                if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) moved = true;
-                if (moved) {
-                    crView.tx += e.clientX - lastX;
-                    crView.ty += e.clientY - lastY;
-                    crDrawView();
-                }
-                lastX = e.clientX; lastY = e.clientY;
-            });
-            vp.addEventListener('pointerup', e => {
-                if (!dragging) return;
-                dragging = false;
-                if (!moved && pinHit) {
-                    crOpenReport(pinHit.dataset.cruid);
-                    return;
-                }
-                if (!moved && crTool === 'wheel' && crState.drawingId && crView.w) {
-                    const r = vp.getBoundingClientRect();
-                    const rawX = ((e.clientX - r.left) - crView.tx) / crView.s / crView.w * 100;
-                    const rawY = ((e.clientY - r.top) - crView.ty) / crView.s / crView.h * 100;
-                    if (rawX >= 0 && rawX <= 100 && rawY >= 0 && rawY <= 100) {
-                        crOpenWheel(e.clientX, e.clientY, +rawX.toFixed(3), +rawY.toFixed(3), '');
-                    }
-                }
-            });
-            vp.addEventListener('wheel', e => {
-                e.preventDefault();
-                const r = vp.getBoundingClientRect();
-                crZoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
-            }, { passive: false });
-        }
+        vp.addEventListener('pointerdown', e => {
+            if (e.target.closest('button, .cr-pin, .df-fs-top-bar')) return;
+            moved = false;
+            if (!vp._pts) vp._pts = new Map();
+            vp._pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-        document.getElementById('crCloseModal')?.addEventListener('click', () => {
-            crEditing = null; document.getElementById('crModal').hidden = true;
+            if (vp._pts.size === 2) {
+                const [a, b] = [...vp._pts.values()];
+                pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y) };
+                drag = null;
+                return;
+            }
+            drag = { sx: e.clientX, sy: e.clientY, tx: crView.tx, ty: crView.ty };
+            vp.setPointerCapture(e.pointerId);
         });
+
+        vp.addEventListener('pointermove', e => {
+            if (vp._pts && vp._pts.has(e.pointerId)) vp._pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (pinch && vp._pts && vp._pts.size === 2) {
+                const [a, b] = [...vp._pts.values()];
+                const d = Math.hypot(a.x - b.x, a.y - b.y);
+                const r = vp.getBoundingClientRect();
+                crZoomAt(d / pinch.dist, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+                pinch.dist = d;
+                return;
+            }
+            if (!drag) return;
+            if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) moved = true;
+            crView.tx = drag.tx + e.clientX - drag.sx;
+            crView.ty = drag.ty + e.clientY - drag.sy;
+            crDrawView();
+        });
+
+        vp.addEventListener('pointerup', e => {
+            if (vp._pts) vp._pts.delete(e.pointerId);
+            if (pinch) { if (!vp._pts || vp._pts.size < 2) pinch = null; return; }
+            const wasMoved = moved;
+            drag = null;
+            if (wasMoved || crState.tool !== 'wheel') return;
+            const cur = dfState.drawings.find(d => d.id === crState.drawingId) || dfState.drawings[0];
+            if (!cur || !crView.w || !crView.h) return;
+            const r = vp.getBoundingClientRect();
+            const px = (e.clientX - r.left - crView.tx) / crView.s;
+            const py = (e.clientY - r.top - crView.ty) / crView.s;
+            if (px < 0 || py < 0 || px > crView.w || py > crView.h) return;
+            const x = +(px / crView.w * 100).toFixed(2);
+            const y = +(py / crView.h * 100).toFixed(2);
+            crOpenTaskWheel(e.clientX, e.clientY, { drawingId: cur.id, x, y });
+        });
+
+        vp.addEventListener('wheel', e => {
+            e.preventDefault();
+            const r = vp.getBoundingClientRect();
+            crZoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top);
+        }, { passive: false });
+
+        vp.addEventListener('dblclick', e => {
+            if (e.target.closest('button, .cr-pin, .df-fs-top-bar') || !crView.w) return;
+            const r = vp.getBoundingClientRect();
+            const ratio = crView.s > crView.fit * 1.4 ? (crView.fit / crView.s) : 1.8;
+            crZoomAt(ratio, e.clientX - r.left, e.clientY - r.top);
+        });
+
+        document.getElementById('crZoomIn')?.addEventListener('click', () => {
+            const r = vp.getBoundingClientRect();
+            crZoomAt(1.25, r.width / 2, r.height / 2);
+        });
+        document.getElementById('crZoomOut')?.addEventListener('click', () => {
+            const r = vp.getBoundingClientRect();
+            crZoomAt(0.8, r.width / 2, r.height / 2);
+        });
+        document.getElementById('crZoomFit')?.addEventListener('click', crFitView);
+
+        document.getElementById('crPins')?.addEventListener('click', e => {
+            const pinEl = e.target.closest('.cr-pin');
+            if (pinEl) crOpenEditPin(pinEl.dataset.pinid);
+        });
+
+        document.getElementById('crWheelBackdrop')?.addEventListener('click', crCloseWheel);
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                if (!document.getElementById('crTaskWheel')?.hidden) crCloseWheel();
+                else if (!document.getElementById('crModal')?.hidden) crCloseModal();
+                else if (crIsFullscreen) crToggleFullscreen(false);
+            }
+        });
+
+        document.getElementById('crCloseModal')?.addEventListener('click', crCloseModal);
+        document.getElementById('crModal')?.addEventListener('click', e => {
+            if (e.target.id === 'crModal') crCloseModal();
+        });
+
+        document.getElementById('crDeleteBtn')?.addEventListener('click', () => {
+            if (!crEditingPinId) return;
+            crState.pins = crState.pins.filter(p => p.id !== crEditingPinId);
+            crSaveLocal();
+            crCloseModal();
+            crRenderAll();
+        });
+
         document.getElementById('crForm')?.addEventListener('submit', e => {
             e.preventDefault();
-            if (!crEditing) return;
-            const f = e.target.elements;
-            const patch = {
-                area: f.area.value.trim(),
-                progress: Math.min(100, Math.max(0, Number(f.progress.value) || 0)),
-                status: f.status.value,
-                note: f.note.value.trim(),
-                date: getTodayString(),
-                reportedBy: dfAuth.userName || dfAuth.userId
-            };
-            if (crEditing.isNew) crState.reports.unshift({ ...crEditing.base, ...patch });
-            else Object.assign(crEditing.base, patch);
-            crSaveLocal();
-            crEditing = null;
-            document.getElementById('crModal').hidden = true;
-            crRenderAll();
-        });
-        document.getElementById('crDeleteBtn')?.addEventListener('click', () => {
-            if (!crEditing || crEditing.isNew) return;
-            crState.reports = crState.reports.filter(r => r.uid !== crEditing.base.uid);
-            crSaveLocal();
-            crEditing = null;
-            document.getElementById('crModal').hidden = true;
-            crRenderAll();
-        });
+            const f = e.target;
+            const status = f.elements.status.value || 'Đã xong';
+            let progress = parseInt(f.elements.progress.value, 10);
+            if (isNaN(progress)) progress = status === 'Đã xong' ? 100 : 50;
+            progress = Math.max(0, Math.min(100, progress));
+            const area = f.elements.area.value.trim();
+            const note = f.elements.note.value.trim();
+            const reporter = (dfAuth && dfAuth.role !== 'viewer') ? (dfAuth.userName || dfAuth.userId) : 'Nhà thầu';
 
-        crSyncAuthUI();
+            if (crEditingPinId) {
+                const idx = crState.pins.findIndex(p => p.id === crEditingPinId);
+                if (idx >= 0) {
+                    crState.pins[idx] = {
+                        ...crState.pins[idx],
+                        area,
+                        progress,
+                        status,
+                        note,
+                        updatedAt: getTodayString()
+                    };
+                }
+            } else if (crPendingPoint) {
+                const dr = dfState.drawings.find(d => d.id === crPendingPoint.drawingId);
+                crState.pins.push({
+                    id: 'cr_' + dfUid(),
+                    drawingId: crPendingPoint.drawingId,
+                    x: crPendingPoint.x,
+                    y: crPendingPoint.y,
+                    tower: crState.tower || (dr && dr.tower) || '',
+                    floor: crState.floor || (!dr?.isTypical ? dr?.floor : '') || '',
+                    contractor: f.elements.contractor.value.trim(),
+                    category: f.elements.category.value.trim(),
+                    task: f.elements.task.value.trim(),
+                    area,
+                    progress,
+                    status,
+                    note,
+                    reporter,
+                    date: getTodayString()
+                });
+            }
+
+            crSaveLocal();
+            crCloseModal();
+            crRenderAll();
+        });
     }
 
     window.onload = initForm;
