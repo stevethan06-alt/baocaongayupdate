@@ -2717,6 +2717,39 @@
     <div id="ntbcWheelGrid" class="ntbc-wheel-grid"></div>
 </div>
 
+<!-- MODAL SỬA / XÓA GHIM CÔNG TÁC (TAB NHÀ THẦU BÁO CÁO) -->
+<div id="ntbcEditModal" class="df-modal" hidden>
+    <form id="ntbcEditForm" class="df-sheet" style="max-width:460px;" novalidate>
+        <div class="df-sheet-handle"></div>
+        <div class="df-sheet-head">
+            <h3 id="ntbcEditTitle">✏️ Sửa ghim công tác</h3>
+            <button type="button" id="ntbcEditClose" class="defect-btn" style="padding:4px 10px;">✕</button>
+        </div>
+        <div class="df-sheet-body">
+            <div id="ntbcEditMeta" style="font-size:12px;color:var(--text-muted);"></div>
+            <label>Nhà thầu
+                <select id="ntbcEditContractor"></select>
+            </label>
+            <label>Công tác
+                <select id="ntbcEditTask"></select>
+            </label>
+            <label>Tầng / Khu vực
+                <input type="text" id="ntbcEditFloor" placeholder="VD: Tầng 12">
+            </label>
+            <label>Ghi chú báo cáo
+                <textarea id="ntbcEditNote" rows="2" placeholder="Nhập ghi chú công tác nếu có..."></textarea>
+            </label>
+        </div>
+        <div class="df-sheet-foot">
+            <button type="button" id="ntbcEditDeleteBtn" class="defect-btn danger">🗑️ Xóa ghim</button>
+            <div style="display:flex;gap:8px;">
+                <button type="button" id="ntbcEditCancelBtn" class="defect-btn">Huỷ</button>
+                <button type="submit" id="ntbcEditSaveBtn" class="defect-btn primary">Lưu thay đổi</button>
+            </div>
+        </div>
+    </form>
+</div>
+
 <!-- MODAL TẠO / SỬA DEFECT -->
 <div id="dfModal" class="df-modal" hidden>
     <form id="dfForm" class="df-sheet" novalidate>
@@ -4154,7 +4187,7 @@
         return prefix ? `${prefix}-${numStr}` : `#${numStr}`;
     }
 
-    let dfAuth = { userId: '', userName: '', role: 'viewer', scope: 'ALL' };
+    let dfAuth = { userId: '', userName: '', role: 'viewer', scope: 'ALL', contractor: '' };
     let dfState = { drawings: [], defects: [], currentDrawingId: '', currentTower: '', currentFloor: '' };
     let dfPendingPlanFile = null;
     const DF_TOWER_LIST = ['Tháp A', 'Tháp B1', 'Tháp B2', 'Khối Đế'];
@@ -4400,7 +4433,7 @@
             if (isSuperAdmin) badge.textContent = `👑 Admin Toàn Quyền - Được Xoá (${dfAuth.userName || dfAuth.userId}${scopeLabel})`;
             else if (dfAuth.role === 'admin') badge.textContent = `🛡️ Admin Tạo & Sửa Lỗi - Không Được Xoá (${dfAuth.userName || dfAuth.userId}${scopeLabel})`;
             else if (dfAuth.role === 'inspector') badge.textContent = `🛡️ Quản lý Mặt bằng & Đánh giá Lỗi (${dfAuth.userName || dfAuth.userId}${scopeLabel})`;
-            else if (isCloser) badge.textContent = `📸 Người Đóng Lỗi - Chỉ Up Ảnh Khắc Phục (${dfAuth.userName || dfAuth.userId}${scopeLabel})`;
+            else if (isCloser) badge.textContent = `📸 Closer (Defect: Đóng lỗi | Báo cáo NT: Ghim & Sửa công tác) (${dfAuth.userName || dfAuth.userId}${scopeLabel})`;
             else badge.textContent = '👁️ Chế độ Chỉ Xem (Chưa đăng nhập)';
         }
 
@@ -4446,7 +4479,13 @@
             else if (['closer', 'dongloi', 'nguoicloseloi', 'close', 'khacphuc'].includes(rawRole)) role = 'closer';
             else throw new Error('Tài khoản này chưa được cấu hình quyền Defect (admin / upmatbang / closer) trong sheet user.');
 
-            dfAuth = { userId: data.userId || userId, userName: data.userName || data.name || userId, role, scope: data.scope || 'ALL' };
+            dfAuth = {
+                userId: data.userId || userId,
+                userName: data.userName || data.name || userId,
+                role,
+                scope: data.scope || 'ALL',
+                contractor: data.contractor || ''
+            };
             sessionStorage.setItem('gma_defect_auth', JSON.stringify(dfAuth));
             if (input) input.value = '';
             dfApplyRoleUI();
@@ -4462,8 +4501,14 @@
     }
 
     function dfLogout() {
-        dfAuth = { userId: '', userName: '', role: 'viewer', scope: 'ALL' };
+        dfAuth = { userId: '', userName: '', role: 'viewer', scope: 'ALL', contractor: '' };
         sessionStorage.removeItem('gma_defect_auth');
+        if (typeof ntbcState !== 'undefined') {
+            ntbcState.contractor = '';
+            ntbcState.activeTaskKey = '';
+            ntbcState.mode = 'pan';
+            ntbcState._lastAuthKey = '';
+        }
         dfSetTool('pan');
         dfApplyRoleUI();
     }
@@ -5299,14 +5344,77 @@
         mode: 'pan', // 'pan' | 'wheel'
         activeTaskKey: '',
         pins: [],
-        localDrawings: []
+        localDrawings: [],
+        _lastAuthKey: ''
     };
     const ntbcView = { s: 1, tx: 0, ty: 0, w: 0, h: 0, fit: 1, key: '' };
     let ntbcIsFullscreen = false;
     let ntbcPendingWheelPt = null;
+    let ntbcEditingUid = '';
 
-    // Kiểm tra quyền: Khách (chưa đăng nhập hoặc viewer) không được ghim / xoá ghim
-    const ntbcCanPin = () => !!(dfAuth && dfAuth.userId && dfAuth.role !== 'viewer');
+    // Từ điển ánh xạ tên viết tắt / mã tài khoản với tên nhà thầu chuẩn
+    const NTBC_CONTRACTOR_ALIASES = {
+        'BẢN VIỆT': ['ban viet', 'banviet', 'bv'],
+        'VIỆT ANH': ['viet anh', 'vietanh', 'va'],
+        'NHẬT KHOA': ['nhat khoa', 'nhatkhoa', 'nk'],
+        'THÁI LONG': ['thai long', 'thailong', 'tl'],
+        'CAO TRUNG NGHĨA': ['cao trung nghia', 'caotrungnghia', 'ctn'],
+        'HƯNG GIA TUỆ': ['hung gia tue', 'hunggiatue', 'hgt'],
+        'RIC': ['ric', 'ricons']
+    };
+
+    // Tự động ánh xạ tài khoản đăng nhập với Nhà thầu (dùng cột contractor, PhamViQuyen/scope, tên người dùng, hoặc mã ID)
+    function ntbcResolveMappedContractor(authObj = dfAuth) {
+        if (!authObj || !authObj.userId || authObj.role === 'viewer') return '';
+        const allContractors = ntbcGetContractorsForTower('');
+        if (allContractors.indexOf('RIC') === -1) allContractors.push('RIC');
+
+        const matchText = (rawText) => {
+            const norm = dfNormalizeToken(rawText);
+            if (!norm) return '';
+            // 1. Khớp chính xác hoặc chứa tên chuẩn (không dấu)
+            for (const c of allContractors) {
+                const cNorm = dfNormalizeToken(c);
+                if (cNorm && (norm === cNorm || norm.includes(cNorm))) return c;
+            }
+            // 2. Khớp theo alias đầy đủ
+            for (const [canon, aliases] of Object.entries(NTBC_CONTRACTOR_ALIASES)) {
+                for (const al of aliases) {
+                    const alNorm = dfNormalizeToken(al);
+                    if (alNorm.length >= 4 && norm.includes(alNorm)) return canon;
+                }
+            }
+            // 3. Khớp theo mã viết tắt phân tách bằng _, -, |, khoảng trắng
+            const tokens = String(rawText || '')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+                .toLowerCase()
+                .split(/[^a-z0-9]+/)
+                .filter(Boolean);
+            for (const [canon, aliases] of Object.entries(NTBC_CONTRACTOR_ALIASES)) {
+                for (const al of aliases) {
+                    if (al.length <= 3 && tokens.includes(al)) return canon;
+                }
+            }
+            return '';
+        };
+
+        return matchText(authObj.contractor) ||
+               matchText(authObj.scope) ||
+               matchText(authObj.userName) ||
+               matchText(authObj.userId) ||
+               '';
+    }
+
+    // Kiểm tra quyền: admin, inspector, closer đều được ghim / sửa / xóa bên tab Báo cáo Nhà thầu
+    const ntbcCanPin = () => !!(dfAuth && dfAuth.userId && ['admin', 'inspector', 'closer'].includes(dfAuth.role));
+    const ntbcGetMappedContractor = () => (dfAuth && dfAuth.role === 'closer') ? ntbcResolveMappedContractor(dfAuth) : '';
+    const ntbcCanEditPin = (pin) => {
+        if (!ntbcCanPin()) return false;
+        if (dfAuth.role === 'admin' || dfAuth.role === 'inspector') return true;
+        const mapped = ntbcGetMappedContractor();
+        return !mapped || !pin || pin.contractor === mapped;
+    };
 
     function ntbcLoadPins() {
         try {
@@ -5399,14 +5507,50 @@
         const wheelBtn = document.getElementById('ntbcModeWheelBtn');
         const floatWheelBtn = document.getElementById('ntbcFloatWheelBtn');
         const clearBtn = document.getElementById('ntbcClearPinsBtn');
+        const coSel = document.getElementById('ntbcContractorSelect');
         if (!badge) return;
 
         const isLoggedIn = ntbcCanPin();
-        badge.className = 'df-role-badge' + (isLoggedIn ? ' admin' : '');
+        const isCloser = dfAuth && dfAuth.role === 'closer';
+        const mappedContractor = ntbcGetMappedContractor();
+        const authKey = isLoggedIn ? `${dfAuth.userId}|${dfAuth.role}|${dfAuth.scope}|${mappedContractor}` : '';
+
+        // Khi tài khoản mới đăng nhập: tự động áp dụng tháp, nhà thầu ánh xạ & công tác mặc định cho closer
+        if (isLoggedIn && authKey !== ntbcState._lastAuthKey) {
+            ntbcState._lastAuthKey = authKey;
+            const allowedTowers = dfGetAllowedTowers();
+            if (allowedTowers.length === 1) ntbcState.tower = allowedTowers[0];
+
+            if (isCloser && mappedContractor) {
+                ntbcState.contractor = mappedContractor;
+                const defTasks = ntbcGetTasksForContractor(mappedContractor, ntbcState.tower);
+                ntbcState.activeTaskKey = defTasks.length ? defTasks[0].key : '';
+                ntbcState.mode = 'pan';
+            }
+        } else if (!isLoggedIn && ntbcState._lastAuthKey) {
+            ntbcState._lastAuthKey = '';
+        }
+
+        // Luôn giữ khóa nhà thầu nếu closer đã được ánh xạ 1 nhà thầu cụ thể
+        if (isCloser && mappedContractor) {
+            ntbcState.contractor = mappedContractor;
+            if (coSel) coSel.disabled = true;
+        } else if (coSel) {
+            coSel.disabled = false;
+        }
+
+        badge.className = 'df-role-badge' + (isLoggedIn ? (isCloser ? ' closer' : ' admin') : '');
         if (isLoggedIn) {
-            badge.textContent = `✓ Đã đăng nhập: ${dfAuth.userName || dfAuth.userId} (${dfAuth.role}${!dfIsUnrestrictedScope() ? ' · ' + dfAuth.scope : ''})`;
+            const scopePart = !dfIsUnrestrictedScope() ? ` · ${dfAuth.scope}` : '';
+            if (isCloser) {
+                const ntLabel = mappedContractor ? ` · NT mặc định: ${mappedContractor}` : '';
+                badge.textContent = `📸 Closer (Ghim, Sửa, Xóa): ${dfAuth.userName || dfAuth.userId}${ntLabel}${scopePart}`;
+                if (statusEl) { statusEl.textContent = mappedContractor ? `● Đã ánh xạ NT: ${mappedContractor}` : '● Quyền Closer (Ghim & Sửa)'; statusEl.style.color = '#fbbf24'; }
+            } else {
+                badge.textContent = `✓ Đã đăng nhập: ${dfAuth.userName || dfAuth.userId} (${dfAuth.role}${scopePart})`;
+                if (statusEl) { statusEl.textContent = '● Đã liên kết User Defect'; statusEl.style.color = '#34d399'; }
+            }
             if (logoutBtn) logoutBtn.hidden = false;
-            if (statusEl) { statusEl.textContent = '● Đã liên kết User Defect'; statusEl.style.color = '#34d399'; }
         } else {
             badge.textContent = '👁️ Chế độ Chỉ Xem — Khách không được ghim';
             if (logoutBtn) logoutBtn.hidden = true;
@@ -5440,9 +5584,17 @@
 
         if (coSel) {
             const contractors = ntbcGetContractorsForTower(ntbcState.tower);
-            coSel.innerHTML = `<option value="">— Chọn nhà thầu —</option>` +
+            const mappedContractor = ntbcGetMappedContractor();
+            if (mappedContractor && !contractors.includes(mappedContractor)) contractors.unshift(mappedContractor);
+            coSel.innerHTML = (mappedContractor ? '' : `<option value="">— Chọn nhà thầu —</option>`) +
                 contractors.map(c => `<option value="${escAttr(c)}">${esc(c)}</option>`).join('');
-            if (ntbcState.contractor && !contractors.includes(ntbcState.contractor)) ntbcState.contractor = '';
+            if (mappedContractor) {
+                ntbcState.contractor = mappedContractor;
+                coSel.disabled = true;
+            } else {
+                coSel.disabled = false;
+                if (ntbcState.contractor && !contractors.includes(ntbcState.contractor)) ntbcState.contractor = '';
+            }
             coSel.value = ntbcState.contractor;
         }
 
@@ -5507,7 +5659,8 @@
             }
         }
 
-        const backBtnHtml = `<button type="button" class="ntbc-task-pill" id="ntbcBackToContractorsBtn" title="Đổi nhà thầu khác">← Đổi NT</button>`;
+        const isLockedCloser = !!ntbcGetMappedContractor();
+        const backBtnHtml = isLockedCloser ? '' : `<button type="button" class="ntbc-task-pill" id="ntbcBackToContractorsBtn" title="Đổi nhà thầu khác">← Đổi NT</button>`;
         wrap.innerHTML = backBtnHtml + tasks.map(t => {
             const isOn = canPin && t.key === ntbcState.activeTaskKey;
             const nlBadge = t.fromNhanLuc ? ' · NL' : '';
@@ -5634,6 +5787,7 @@
             color: taskObj.color,
             x: +x.toFixed(2),
             y: +y.toFixed(2),
+            note: '',
             by: dfAuth.userName || dfAuth.userId,
             time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + getTodayString()
         };
@@ -5666,7 +5820,8 @@
                 btn.addEventListener('click', () => ntbcOpenWheel(clientX, clientY, xPct, yPct, btn.dataset.co));
             });
         } else {
-            if (titleEl) titleEl.innerHTML = `<button type="button" id="ntbcWheelBackBtn" style="border:none;background:transparent;color:var(--accent-color);font-weight:800;cursor:pointer;padding:0 6px 0 0;">←</button> ${esc(targetContractor)}`;
+            const isLockedCloser = !!ntbcGetMappedContractor();
+            if (titleEl) titleEl.innerHTML = `${isLockedCloser ? '' : '<button type="button" id="ntbcWheelBackBtn" style="border:none;background:transparent;color:var(--accent-color);font-weight:800;cursor:pointer;padding:0 6px 0 0;">←</button> '}${esc(targetContractor)}`;
             const tasks = ntbcGetTasksForContractor(targetContractor, ntbcState.tower);
             grid.innerHTML = tasks.map(t => `<button type="button" class="ntbc-wheel-item" data-key="${escAttr(t.key)}"><span class="dot" style="background:${t.color};"></span><span>${t.index}. ${esc(t.name)}</span></button>`).join('');
             document.getElementById('ntbcWheelBackBtn')?.addEventListener('click', () => ntbcOpenWheel(clientX, clientY, xPct, yPct, ''));
@@ -5745,25 +5900,85 @@
             tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:18px;color:var(--text-muted);">Chưa có ghim công tác nào trên mặt bằng này.</td></tr>';
             return;
         }
-        tbody.innerHTML = pins.map((p, idx) => `<tr>
-            <td>${idx + 1}</td>
-            <td>${esc(p.drawingName)}</td>
-            <td>${esc(p.floor || '—')}</td>
-            <td><span class="df-contractor-badge" style="background:${dfGetContractorColor(p.contractor)};color:${dfGetContrastText(dfGetContractorColor(p.contractor))};">${esc(p.contractor)}</span></td>
-            <td><span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:${p.color};display:inline-block;"></span><strong>${esc(p.taskName)}</strong></span></td>
-            <td>(${p.x}%, ${p.y}%)</td>
-            <td>${esc(p.by)}<br><small style="color:var(--text-muted);">${esc(p.time)}</small></td>
-            <td>${canPin ? `<button type="button" class="delete-btn" onclick="ntbcDeletePin('${escAttr(p.uid)}')">Xóa</button>` : '<span style="color:var(--text-muted);font-size:12px;">Chỉ xem</span>'}</td>
-        </tr>`).join('');
+        tbody.innerHTML = pins.map((p, idx) => {
+            const canEdit = ntbcCanEditPin(p);
+            const noteHtml = p.note ? `<br><small style="color:var(--text-muted);">📝 ${esc(p.note)}</small>` : '';
+            const actionHtml = canEdit
+                ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="defect-btn" style="padding:4px 10px;font-size:12px;" onclick="ntbcOpenEditModal('${escAttr(p.uid)}')">✏️ Sửa</button>
+                    <button type="button" class="delete-btn" onclick="ntbcDeletePin('${escAttr(p.uid)}')">Xóa</button>
+                   </div>`
+                : '<span style="color:var(--text-muted);font-size:12px;">Chỉ xem</span>';
+            return `<tr>
+                <td>${idx + 1}</td>
+                <td>${esc(p.drawingName)}</td>
+                <td>${esc(p.floor || '—')}</td>
+                <td><span class="df-contractor-badge" style="background:${dfGetContractorColor(p.contractor)};color:${dfGetContrastText(dfGetContractorColor(p.contractor))};">${esc(p.contractor)}</span></td>
+                <td><span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:${p.color};display:inline-block;"></span><strong>${esc(p.taskName)}</strong></span>${noteHtml}</td>
+                <td>(${p.x}%, ${p.y}%)</td>
+                <td>${esc(p.by)}<br><small style="color:var(--text-muted);">${esc(p.time)}</small></td>
+                <td>${actionHtml}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function ntbcPopulateEditTasks(contractor, selectedTaskName) {
+        const taskSel = document.getElementById('ntbcEditTask');
+        if (!taskSel) return;
+        const tasks = ntbcGetTasksForContractor(contractor, ntbcState.tower);
+        taskSel.innerHTML = tasks.map(t => `<option value="${escAttr(t.name)}" data-color="${escAttr(t.color)}" data-cat="${escAttr(t.category || '')}">${t.index}. ${esc(t.name)}</option>`).join('');
+        if (selectedTaskName && tasks.some(t => t.name === selectedTaskName)) {
+            taskSel.value = selectedTaskName;
+        }
+    }
+
+    window.ntbcOpenEditModal = function(uid) {
+        const pin = ntbcState.pins.find(p => p.uid === uid);
+        if (!pin) return;
+        if (!ntbcCanEditPin(pin)) {
+            alert('Bạn chỉ có quyền sửa/xóa ghim thuộc nhà thầu được phân công.');
+            return;
+        }
+        ntbcEditingUid = uid;
+        const modal = document.getElementById('ntbcEditModal');
+        const coSel = document.getElementById('ntbcEditContractor');
+        const meta = document.getElementById('ntbcEditMeta');
+        const flInp = document.getElementById('ntbcEditFloor');
+        const noteInp = document.getElementById('ntbcEditNote');
+        if (!modal || !coSel) return;
+
+        const mapped = ntbcGetMappedContractor();
+        const contractors = ntbcGetContractorsForTower(ntbcState.tower);
+        if (pin.contractor && !contractors.includes(pin.contractor)) contractors.unshift(pin.contractor);
+        coSel.innerHTML = contractors.map(c => `<option value="${escAttr(c)}">${esc(c)}</option>`).join('');
+        coSel.value = pin.contractor;
+        coSel.disabled = !!mapped;
+
+        ntbcPopulateEditTasks(pin.contractor, pin.taskName);
+        if (flInp) flInp.value = pin.floor || '';
+        if (noteInp) noteInp.value = pin.note || '';
+        if (meta) meta.textContent = `${pin.drawingName} · Toạ độ (${pin.x}%, ${pin.y}%) · Ghim bởi: ${pin.by} (${pin.time})`;
+
+        modal.hidden = false;
+    };
+
+    function ntbcCloseEditModal() {
+        const modal = document.getElementById('ntbcEditModal');
+        if (modal) modal.hidden = true;
+        ntbcEditingUid = '';
     }
 
     window.ntbcDeletePin = function(uid) {
-        if (!ntbcCanPin()) {
-            alert('Khách không có quyền xoá ghim. Vui lòng đăng nhập tài khoản trước.');
+        const pin = ntbcState.pins.find(p => p.uid === uid);
+        if (!pin) return;
+        if (!ntbcCanEditPin(pin)) {
+            alert('Bạn không có quyền xoá ghim này.');
             return;
         }
+        if (!confirm(`Xoá ghim "${pin.taskName}" của ${pin.contractor}?`)) return;
         ntbcState.pins = ntbcState.pins.filter(p => p.uid !== uid);
         ntbcSavePins();
+        if (ntbcEditingUid === uid) ntbcCloseEditModal();
         ntbcRenderPlan();
         ntbcRenderTable();
     };
@@ -5830,7 +6045,7 @@
 
         document.getElementById('ntbcFsBtn')?.addEventListener('click', () => ntbcToggleFullscreen());
         document.getElementById('ntbcToolbarFsBtn')?.addEventListener('click', () => ntbcToggleFullscreen());
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') { ntbcCloseWheel(); if (ntbcIsFullscreen) ntbcToggleFullscreen(false); } });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') { ntbcCloseWheel(); ntbcCloseEditModal(); if (ntbcIsFullscreen) ntbcToggleFullscreen(false); } });
 
         document.getElementById('ntbcLocalPlanInput')?.addEventListener('change', async e => {
             const f = e.target.files[0]; if (!f) return;
@@ -5851,9 +6066,46 @@
         document.getElementById('ntbcClearPinsBtn')?.addEventListener('click', () => {
             if (!ntbcCanPin()) { alert('Khách không có quyền xoá ghim.'); return; }
             if (!ntbcState.drawingId) return;
-            if (!confirm('Xoá toàn bộ ghim công tác trên mặt bằng hiện tại?')) return;
-            ntbcState.pins = ntbcState.pins.filter(p => p.drawingId !== ntbcState.drawingId);
+            const mapped = ntbcGetMappedContractor();
+            const msg = mapped
+                ? `Xoá toàn bộ ghim của nhà thầu ${mapped} trên mặt bằng hiện tại?`
+                : 'Xoá toàn bộ ghim công tác trên mặt bằng hiện tại?';
+            if (!confirm(msg)) return;
+            ntbcState.pins = ntbcState.pins.filter(p => {
+                if (p.drawingId !== ntbcState.drawingId) return true;
+                if (mapped) return p.contractor !== mapped;
+                return false;
+            });
             ntbcSavePins(); ntbcRenderPlan(); ntbcRenderTable();
+        });
+
+        document.getElementById('ntbcEditClose')?.addEventListener('click', ntbcCloseEditModal);
+        document.getElementById('ntbcEditCancelBtn')?.addEventListener('click', ntbcCloseEditModal);
+        document.getElementById('ntbcEditModal')?.addEventListener('click', e => { if (e.target.id === 'ntbcEditModal') ntbcCloseEditModal(); });
+        document.getElementById('ntbcEditContractor')?.addEventListener('change', e => ntbcPopulateEditTasks(e.target.value, ''));
+        document.getElementById('ntbcEditDeleteBtn')?.addEventListener('click', () => { if (ntbcEditingUid) window.ntbcDeletePin(ntbcEditingUid); });
+        document.getElementById('ntbcEditForm')?.addEventListener('submit', e => {
+            e.preventDefault();
+            const pin = ntbcState.pins.find(p => p.uid === ntbcEditingUid);
+            if (!pin || !ntbcCanEditPin(pin)) return;
+            const coSel = document.getElementById('ntbcEditContractor');
+            const taskSel = document.getElementById('ntbcEditTask');
+            const opt = taskSel?.options[taskSel.selectedIndex];
+            const mapped = ntbcGetMappedContractor();
+            pin.contractor = mapped || (coSel?.value || pin.contractor);
+            if (opt && opt.value) {
+                pin.taskName = opt.value;
+                pin.color = opt.dataset.color || pin.color;
+                pin.category = opt.dataset.cat || pin.category;
+            }
+            pin.floor = (document.getElementById('ntbcEditFloor')?.value || '').trim();
+            pin.note = (document.getElementById('ntbcEditNote')?.value || '').trim();
+            pin.by = dfAuth.userName || dfAuth.userId;
+            pin.time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + getTodayString();
+            ntbcSavePins();
+            ntbcCloseEditModal();
+            ntbcRenderPlan();
+            ntbcRenderTable();
         });
 
         document.getElementById('ntbcWheelClose')?.addEventListener('click', ntbcCloseWheel);
@@ -5907,8 +6159,7 @@
                 const pinBtn = e.target.closest('.ntbc-pin');
                 if (!pinBtn || !ntbcCanPin()) return;
                 const uid = pinBtn.dataset.uid;
-                const pin = ntbcState.pins.find(p => p.uid === uid);
-                if (pin && confirm(`Xoá ghim "${pin.taskName}" của ${pin.contractor}?`)) window.ntbcDeletePin(uid);
+                window.ntbcOpenEditModal(uid);
             });
             document.getElementById('ntbcZoomIn')?.addEventListener('click', () => ntbcZoomAt(1.3, vp.clientWidth / 2, vp.clientHeight / 2));
             document.getElementById('ntbcZoomOut')?.addEventListener('click', () => ntbcZoomAt(1 / 1.3, vp.clientWidth / 2, vp.clientHeight / 2));
