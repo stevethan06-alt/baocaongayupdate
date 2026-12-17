@@ -2100,6 +2100,60 @@
             cursor: pointer;
             z-index: 4;
         }
+    
+        .cr-task-chip {
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+        }
+        .cr-task-chip:hover {
+            border-color: var(--accent-color);
+            transform: translateY(-1px);
+        }
+        .cr-task-chip.is-active-on {
+            background: var(--accent-strong);
+            color: #fff;
+            border-color: #fff;
+            box-shadow: 0 0 0 2px var(--accent-color), 0 4px 12px rgba(2, 132, 199, 0.45);
+        }
+        .cr-task-chip .cr-onoff-badge {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.25);
+            color: var(--text-muted);
+            margin-left: 2px;
+        }
+        .cr-task-chip.is-active-on .cr-onoff-badge {
+            background: #22c55e;
+            color: #fff;
+        }
+        .cr-active-banner {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(34, 197, 94, 0.16);
+            border: 1px solid #22c55e;
+            color: #4ade80;
+            margin-left: auto;
+        }
+        .cr-active-banner.is-off {
+            background: var(--card-soft);
+            border-color: var(--border-color);
+            color: var(--text-muted);
+        }
+        .cr-pin {
+            transform: translate(-50%, -50%) scale(var(--inv, 1));
+        }
+        .cr-pin:hover {
+            box-shadow: 0 0 0 3px #ef4444, 0 4px 12px rgba(0, 0, 0, 0.65);
+            z-index: 6;
+        }
+
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script>
@@ -2695,6 +2749,11 @@
             <button type="button" class="df-tool-btn active" id="crToolPan" data-crtool="pan">✋ Xem</button>
             <button type="button" class="df-tool-btn" id="crToolPin" data-crtool="wheel">🎯 Ghim công tác (Bánh xe)</button>
         </div>
+        <label class="defect-btn" style="cursor:pointer;" title="Tải ảnh mặt bằng riêng từ máy">
+            🖼️ Đổi ảnh mặt bằng
+            <input type="file" id="crCustomPlanFile" accept="image/*" hidden>
+        </label>
+        <button type="button" id="crResetPlanBtn" class="defect-btn" title="Quay lại mặt bằng mẫu">↩️ Mặt bằng mẫu</button>
         <button type="button" id="crFullscreenBtn" class="defect-btn" title="Phóng to mặt bằng toàn màn hình">⛶ Full màn</button>
         <button type="button" id="crClearLocalBtn" class="defect-btn danger" style="padding:8px 12px;" title="Xóa các điểm ghim của mặt bằng hiện tại">🗑️ Xóa ghim MB</button>
     </div>
@@ -6371,13 +6430,18 @@
         if (!box) return;
         const co = crState.contractor || '';
         const tasks = crGetTasksForSelection(crState.tower, co);
+        const isAct = item => activeTask && activeTask.task.toLowerCase() === String(item.task || '').trim().toLowerCase() && (activeTask.contractor || '') === (item.contractor || '');
         const legendHtml = `<div class="cr-legend-row">` +
             tasks.map((item, idx) => {
                 const bg = CR_TASK_COLORS[idx % CR_TASK_COLORS.length];
-                return `<span class="cr-task-chip" title="${escAttr(item.task)} (${escAttr(item.category)})"><span class="cr-task-num" style="background:${bg};">${idx + 1}</span><span>${esc(item.task)}</span></span>`;
+                const on = isAct(item);
+                return `<button type="button" class="cr-task-chip${on ? ' is-active-on' : ''}" title="Bấm để ${on ? 'TẮT' : 'BẬT'} ghim liên tục: ${escAttr(item.task)}" onclick="toggleActiveTask('${escAttr(item.task)}', '${escAttr(item.category)}', '${escAttr(item.contractor)}', ${idx})"><span class="cr-task-num" style="background:${bg};">${idx + 1}</span><span>${esc(item.task)}</span><span class="cr-onoff-badge">${on ? 'ON' : 'OFF'}</span></button>`;
             }).join('') +
             `</div>`;
-        box.innerHTML = `<span class="df-cc-title">🎡 Công tác bánh xe (${co || 'Tất cả nhà thầu'}):</span>` + legendHtml;
+        const bannerHtml = activeTask
+            ? `<span class="cr-active-banner">● ON: ${esc(activeTask.task)}</span>`
+            : `<span class="cr-active-banner is-off">○ OFF (Bấm công tác để bật ghim liên tục)</span>`;
+        box.innerHTML = `<span class="df-cc-title">🎡 Công tác (${co || 'Tất cả nhà thầu'}):</span>` + bannerHtml + legendHtml;
     }
 
     function crSyncSelectors() {
@@ -6486,10 +6550,38 @@
         stage.hidden = !current;
         document.getElementById('crToolPin').disabled = !current;
 
+        const customPlanUrl = crGetCustomPlan();
+        const fallbackUrl = customPlanUrl || CR_SAMPLE_PLAN_SVG;
         if (!current) {
-            pinsEl.innerHTML = '';
-            statsEl.innerHTML = '';
+            empty.hidden = true;
+            stage.hidden = false;
+            img.onload = () => {
+                crView.w = img.naturalWidth || 1200;
+                crView.h = img.naturalHeight || 800;
+                stage.style.width = crView.w + 'px';
+                stage.style.height = crView.h + 'px';
+                if (crView.key !== '__custom_or_sample__') {
+                    crView.key = '__custom_or_sample__';
+                    crFitView();
+                } else {
+                    crDrawView();
+                }
+            };
+            if (img.getAttribute('src') !== fallbackUrl) img.src = fallbackUrl;
+            const pinsOnSample = crState.pins.filter(p => p.drawingId === '__sample__' && (!crState.contractor || p.contractor === crState.contractor));
+            pinsEl.innerHTML = pinsOnSample.map(p => {
+                const tIdx = crGetTaskIndex(p.task, p.tower, p.contractor);
+                const bg = CR_TASK_COLORS[tIdx % CR_TASK_COLORS.length];
+                const stCls = p.status === 'Đã xong' ? 'st-done' : 'st-prog';
+                const tip = `#${tIdx + 1} · ${p.task} (Click để gỡ ghim)`;
+                return `<button type="button" class="cr-pin ${stCls}" title="${escAttr(tip)}" style="left:${+p.x}%;top:${+p.y}%;background:${bg};" data-pinid="${escAttr(p.id)}">${tIdx + 1}</button>`;
+            }).join('');
+            const zoomPct = crView.fit ? Math.round((crView.s / crView.fit) * 100) : 100;
+            statsEl.innerHTML = `<span class="df-chip" id="crZoomPercent" style="border-color:var(--accent-color);color:var(--accent-color);">🔍 ${zoomPct}%</span><span class="df-chip">Điểm ghim: ${pinsOnSample.length}</span>`;
             return;
+        }
+        if (customPlanUrl && img.getAttribute('src') !== customPlanUrl) {
+            img.src = customPlanUrl;
         }
 
         img.onload = () => {
@@ -6580,7 +6672,7 @@
                 <td>${esc(p.reporter || 'Khách')}</td>
                 <td style="white-space:nowrap;">
                     <button type="button" class="defect-btn" style="padding:4px 9px;" onclick="crOpenEditPin('${escAttr(p.id)}')">✏️ Sửa</button>
-                    <button type="button" class="delete-btn" onclick="crDeletePin('${escAttr(p.id)}')">Xóa</button>
+                    <button type="button" class="delete-btn" title="Gỡ nhanh ghim này" onclick="removePinById('${escAttr(p.id)}')">Gỡ</button>
                 </td>
             </tr>`;
         }).join('');
@@ -6757,6 +6849,81 @@
         crEditingPinId = null;
     }
 
+
+    /* ================= BỔ SUNG: ON/OFF GHIM LIÊN TỤC, CLICK ĐÚNG ĐIỂM, GỠ GHIM NHANH, TÙY BIẾN MẶT BẰNG ================= */
+    const CR_CUSTOM_PLAN_KEY = 'gma_contractor_custom_plan_v1';
+    const CR_SAMPLE_PLAN_SVG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">' +
+        '<rect width="1200" height="800" fill="#f8fafc"/>' +
+        '<rect x="40" y="40" width="1120" height="720" fill="#ffffff" stroke="#334155" stroke-width="6"/>' +
+        '<line x1="400" y1="40" x2="400" y2="760" stroke="#64748b" stroke-width="3" stroke-dasharray="10,6"/>' +
+        '<line x1="800" y1="40" x2="800" y2="760" stroke="#64748b" stroke-width="3" stroke-dasharray="10,6"/>' +
+        '<line x1="40" y1="400" x2="1160" y2="400" stroke="#64748b" stroke-width="3" stroke-dasharray="10,6"/>' +
+        '<text x="220" y="220" font-family="Arial,sans-serif" font-size="28" font-weight="bold" fill="#94a3b8" text-anchor="middle">KHU A1</text>' +
+        '<text x="600" y="220" font-family="Arial,sans-serif" font-size="28" font-weight="bold" fill="#94a3b8" text-anchor="middle">KHU A2</text>' +
+        '<text x="980" y="220" font-family="Arial,sans-serif" font-size="28" font-weight="bold" fill="#94a3b8" text-anchor="middle">KHU A3</text>' +
+        '<text x="220" y="580" font-family="Arial,sans-serif" font-size="28" font-weight="bold" fill="#94a3b8" text-anchor="middle">KHU B1</text>' +
+        '<text x="600" y="580" font-family="Arial,sans-serif" font-size="28" font-weight="bold" fill="#94a3b8" text-anchor="middle">KHU B2</text>' +
+        '<text x="980" y="580" font-family="Arial,sans-serif" font-size="28" font-weight="bold" fill="#94a3b8" text-anchor="middle">KHU B3</text>' +
+        '<text x="600" y="730" font-family="Arial,sans-serif" font-size="20" font-weight="bold" fill="#475569" text-anchor="middle">MẶT BẰNG MẪU — BẤM CÔNG TÁC (ON) RỒI CHẠM LÊN MẶT BẰNG ĐỂ GHIM</text>' +
+        '</svg>'
+    );
+
+    let activeTask = null; // { task, category, contractor, idx }
+
+    function crGetCustomPlan() {
+        try { return localStorage.getItem(CR_CUSTOM_PLAN_KEY) || ''; } catch (e) { return ''; }
+    }
+    function crSetCustomPlan(dataUrl) {
+        try {
+            if (dataUrl) localStorage.setItem(CR_CUSTOM_PLAN_KEY, dataUrl);
+            else localStorage.removeItem(CR_CUSTOM_PLAN_KEY);
+        } catch (e) {
+            alert('Ảnh quá lớn để lưu vào localStorage, vui lòng chọn ảnh nhẹ hơn.');
+        }
+    }
+
+    function toggleActiveTask(taskName, category, contractor, idx) {
+        const cleanTask = String(taskName || '').trim();
+        if (activeTask && activeTask.task.toLowerCase() === cleanTask.toLowerCase() && (activeTask.contractor || '') === (contractor || '')) {
+            // Bấm lại đúng công tác đang ON -> OFF
+            activeTask = null;
+        } else {
+            // Gán ON công tác mới (hoặc chuyển sang công tác khác)
+            activeTask = {
+                task: cleanTask,
+                category: category || 'Nhôm kính',
+                contractor: contractor || crState.contractor || '',
+                idx: typeof idx === 'number' ? idx : 0
+            };
+        }
+        crRenderTasksPreview();
+        const vp = document.getElementById('crViewport');
+        const hint = document.getElementById('crPinHint');
+        if (activeTask) {
+            if (vp) vp.classList.add('pinning');
+            if (hint) {
+                hint.hidden = false;
+                hint.textContent = `ON · Đang ghim liên tục: #${activeTask.idx + 1} ${activeTask.task} (Bấm lên mặt bằng để thả ghim, bấm ghim để gỡ)`;
+            }
+        } else {
+            if (vp && crState.tool !== 'wheel') vp.classList.remove('pinning');
+            if (hint && crState.tool !== 'wheel') hint.hidden = true;
+        }
+    }
+
+    function removePinById(pinId) {
+        if (!pinId) return;
+        const before = crState.pins.length;
+        crState.pins = crState.pins.filter(p => p.id !== pinId);
+        if (crState.pins.length !== before) {
+            crSaveLocal();
+            crRenderAll();
+        }
+    }
+    window.removePinById = removePinById;
+    window.toggleActiveTask = toggleActiveTask;
+
     function initContractorReportModule() {
         crLoadLocal();
         crSyncAuthUI();
@@ -6766,6 +6933,30 @@
         document.getElementById('crVerifyBtn')?.addEventListener('click', crLoginFromTab);
         document.getElementById('crUserIdInput')?.addEventListener('keydown', e => {
             if (e.key === 'Enter') { e.preventDefault(); crLoginFromTab(); }
+        });
+        document.getElementById('crCustomPlanFile')?.addEventListener('change', e => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                const dataUrl = String(ev.target?.result || '');
+                if (!dataUrl) return;
+                crSetCustomPlan(dataUrl);
+                crView.key = '';
+                const img = document.getElementById('crPlanImg');
+                if (img) img.src = dataUrl;
+                crRenderAll();
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        });
+        document.getElementById('crResetPlanBtn')?.addEventListener('click', () => {
+            crSetCustomPlan('');
+            crView.key = '';
+            const cur = dfState.drawings.find(d => d.id === crState.drawingId) || dfState.drawings[0];
+            const img = document.getElementById('crPlanImg');
+            if (img) img.src = cur ? cur.url : CR_SAMPLE_PLAN_SVG;
+            crRenderAll();
         });
         document.getElementById('crLogoutBtn')?.addEventListener('click', () => {
             dfLogout();
@@ -6857,16 +7048,47 @@
             if (pinch) { if (!vp._pts || vp._pts.size < 2) pinch = null; return; }
             const wasMoved = moved;
             drag = null;
-            if (wasMoved || crState.tool !== 'wheel') return;
+            if (wasMoved) return;
+            const floorPlanImage = document.getElementById('crPlanImg');
+            if (!floorPlanImage) return;
+            const rect = floorPlanImage.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const insideImg = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+            if (!insideImg) return;
+
+            const xPercent = +(((e.clientX - rect.left) / rect.width) * 100).toFixed(3);
+            const yPercent = +(((e.clientY - rect.top) / rect.height) * 100).toFixed(3);
             const cur = dfState.drawings.find(d => d.id === crState.drawingId) || dfState.drawings[0];
-            if (!cur || !crView.w || !crView.h) return;
-            const r = vp.getBoundingClientRect();
-            const px = (e.clientX - r.left - crView.tx) / crView.s;
-            const py = (e.clientY - r.top - crView.ty) / crView.s;
-            if (px < 0 || py < 0 || px > crView.w || py > crView.h) return;
-            const x = +(px / crView.w * 100).toFixed(2);
-            const y = +(py / crView.h * 100).toFixed(2);
-            crOpenTaskWheel(e.clientX, e.clientY, { drawingId: cur.id, x, y });
+            const drawingId = cur ? cur.id : '__sample__';
+
+            // 1) Nếu đang bật activeTask (ON) -> ghim liên tục đúng điểm, giữ nguyên ON
+            if (activeTask) {
+                const reporter = (dfAuth && dfAuth.role !== 'viewer') ? (dfAuth.userName || dfAuth.userId) : 'Nhà thầu';
+                crState.pins.push({
+                    id: 'cr_' + dfUid(),
+                    drawingId,
+                    x: xPercent,
+                    y: yPercent,
+                    tower: crState.tower || (cur && cur.tower) || '',
+                    floor: crState.floor || (!cur?.isTypical ? cur?.floor : '') || '',
+                    contractor: activeTask.contractor || crState.contractor || '',
+                    category: activeTask.category || 'Nhôm kính',
+                    task: activeTask.task,
+                    area: '',
+                    progress: 100,
+                    status: 'Đã xong',
+                    note: '',
+                    reporter,
+                    date: getTodayString()
+                });
+                crSaveLocal();
+                crRenderAll();
+                return;
+            }
+
+            // 2) Nếu đang ở chế độ bánh xe công tác -> mở bánh xe như cũ
+            if (crState.tool !== 'wheel') return;
+            crOpenTaskWheel(e.clientX, e.clientY, { drawingId, x: xPercent, y: yPercent });
         });
 
         vp.addEventListener('wheel', e => {
@@ -6894,7 +7116,10 @@
 
         document.getElementById('crPins')?.addEventListener('click', e => {
             const pinEl = e.target.closest('.cr-pin');
-            if (pinEl) crOpenEditPin(pinEl.dataset.pinid);
+            if (pinEl) {
+                e.stopPropagation();
+                removePinById(pinEl.dataset.pinid);
+            }
         });
 
         document.getElementById('crWheelBackdrop')?.addEventListener('click', crCloseWheel);
