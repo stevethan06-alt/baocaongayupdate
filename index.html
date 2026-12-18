@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <title>Hệ Thống Quản Lý Nhân Lực & Thi Công</title>
+    <title>HỆ THỐNG QUẢN LÝ DỰ ÁN GMA.Q1 CỦA E&C</title>
     <style>
         :root {
             --bg-main: #0b131a;
@@ -2198,6 +2198,8 @@
             user-select: none;
             box-shadow: var(--shadow-soft);
         }
+        /* Chế độ ghim nhanh (công tác ON): chạm xuyên qua ghim cũ để ghim tiếp, không mở form */
+        .ntbc-viewport.ntbc-quick .ntbc-pin { pointer-events: none; }
         .ntbc-viewport.pinning {
             cursor: crosshair;
             box-shadow: 0 0 0 2px #38bdf8;
@@ -2534,6 +2536,82 @@
             gap: 6px;
             flex-wrap: wrap;
         }
+
+        /* ===== XOAY MẶT BẰNG, KHOÁ VIEWPORT & 4 NÚT ĐIỀU HƯỚNG ===== */
+        .defect-viewport.vp-locked,
+        .ntbc-viewport.vp-locked {
+            box-shadow: 0 0 0 2px #f59e0b, var(--shadow-soft);
+        }
+        .df-zoom-controls button.vp-lock-btn.locked {
+            background: #f59e0b;
+            border-color: #fbbf24;
+            color: #111827;
+        }
+        .vp-dpad {
+            position: absolute;
+            right: 64px;
+            bottom: 14px;
+            z-index: 11;
+            display: grid;
+            grid-template-columns: repeat(3, 34px);
+            grid-template-rows: repeat(3, 34px);
+            gap: 4px;
+            pointer-events: none;
+        }
+        .vp-dpad button {
+            pointer-events: auto;
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: rgba(17, 29, 40, 0.88);
+            color: #f8fafc;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        .vp-dpad button:hover {
+            border-color: var(--accent-color);
+            background: #1e3246;
+        }
+        .vp-dpad button:active {
+            transform: scale(0.94);
+            background: var(--accent-strong);
+        }
+        .vp-dpad .dpad-up { grid-column: 2; grid-row: 1; }
+        .vp-dpad .dpad-left { grid-column: 1; grid-row: 2; }
+        .vp-dpad .dpad-right { grid-column: 3; grid-row: 2; }
+        .vp-dpad .dpad-down { grid-column: 2; grid-row: 3; }
+        #dfPlanImg.is-rotated,
+        #ntbcPlanImg.is-rotated {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            max-width: none;
+            max-height: none;
+            transform-origin: center center;
+        }
+        @media (max-width: 820px) {
+            .vp-dpad {
+                right: 62px;
+                bottom: 44px;
+                grid-template-columns: repeat(3, 38px);
+                grid-template-rows: repeat(3, 38px);
+            }
+            .vp-dpad button {
+                width: 38px;
+                height: 38px;
+                font-size: 15px;
+            }
+        }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script>
@@ -2546,7 +2624,7 @@
 
 <div class="header">
     <div>
-        <h1>HỆ THỐNG QUẢN LÝ NHÂN LỰC & THI CÔNG</h1>
+        <h1>HỆ THỐNG QUẢN LÝ DỰ ÁN GMA.Q1 CỦA E&C</h1>
         <p>Chọn tháp, tầng, hạng mục, nhà thầu và cập nhật dữ liệu hàng ngày</p>
     </div>
     <div class="header-actions">
@@ -2906,11 +2984,18 @@
         </div>
         <div id="dfPlanEmpty" class="df-empty">Chưa có mặt bằng. Bấm “+ Tải mặt bằng (Ảnh / PDF)” để tải bản vẽ lên.</div>
         <div id="dfPinHint" class="df-hint" hidden>Chạm hoặc click vào vị trí có lỗi trên mặt bằng</div>
+        <div id="dfDpad" class="vp-dpad" aria-label="Điều hướng mặt bằng">
+            <button type="button" class="dpad-up" data-dir="up" title="Di chuyển lên">▲</button>
+            <button type="button" class="dpad-left" data-dir="left" title="Di chuyển trái">◄</button>
+            <button type="button" class="dpad-right" data-dir="right" title="Di chuyển phải">►</button>
+            <button type="button" class="dpad-down" data-dir="down" title="Di chuyển xuống">▼</button>
+        </div>
         <div class="df-zoom-controls">
             <button type="button" id="dfZoomIn" title="Phóng to">+</button>
             <button type="button" id="dfZoomOut" title="Thu nhỏ">−</button>
             <button type="button" id="dfZoomFit" title="Vừa màn hình">⤢</button>
             <button type="button" id="dfZoomRotate" title="Xoay mặt bằng 90°">↻</button>
+            <button type="button" id="dfLockVpBtn" class="vp-lock-btn" title="Khoá / mở khoá kéo & zoom mặt bằng" aria-pressed="false">🔓</button>
         </div>
         <div id="dfPlanStats" class="df-plan-stats"></div>
     </div>
@@ -2969,6 +3054,7 @@
         <div style="flex:1"></div>
         <button type="button" id="ntbcModePanBtn" class="ntbc-mode-btn active-pan">✋ Xem</button>
         <button type="button" id="ntbcModeWheelBtn" class="ntbc-mode-btn">🎯 Ghim công tác (Bánh xe)</button>
+        <button type="button" id="ntbcRotateBtn" class="defect-btn" style="padding:8px 12px;font-size:13px;" title="Xoay mặt bằng 90°">↻ Xoay 90°</button>
         <label class="defect-btn" style="cursor:pointer;padding:8px 12px;font-size:13px;">
             🖼️ Đổi ảnh mặt bằng
             <input id="ntbcLocalPlanInput" type="file" accept="image/*" hidden>
@@ -3007,10 +3093,18 @@
             <div id="ntbcPins"></div>
         </div>
         <div id="ntbcEmpty" class="df-empty">Chưa có mặt bằng. Hãy đồng bộ mặt bằng từ tab Defect hoặc liên hệ Admin để tải mặt bằng lên.</div>
+        <div id="ntbcDpad" class="vp-dpad" aria-label="Điều hướng mặt bằng">
+            <button type="button" class="dpad-up" data-dir="up" title="Di chuyển lên">▲</button>
+            <button type="button" class="dpad-left" data-dir="left" title="Di chuyển trái">◄</button>
+            <button type="button" class="dpad-right" data-dir="right" title="Di chuyển phải">►</button>
+            <button type="button" class="dpad-down" data-dir="down" title="Di chuyển xuống">▼</button>
+        </div>
         <div class="df-zoom-controls">
             <button type="button" id="ntbcZoomIn" title="Phóng to">+</button>
             <button type="button" id="ntbcZoomOut" title="Thu nhỏ">−</button>
             <button type="button" id="ntbcZoomFit" title="Vừa màn hình">⤢</button>
+            <button type="button" id="ntbcZoomRotate" title="Xoay mặt bằng 90°">↻</button>
+            <button type="button" id="ntbcLockVpBtn" class="vp-lock-btn" title="Khoá / mở khoá kéo & zoom mặt bằng" aria-pressed="false">🔓</button>
         </div>
         <div id="ntbcPlanStats" class="df-plan-stats"></div>
     </div>
@@ -3032,10 +3126,16 @@
             <button type="button" id="ntbcViewTimelineBtn" class="ntbc-view-tab">🕒 Theo thời gian</button>
         </div>
     </div>
+    <div id="ntbcBulkBar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card-bg);border:1px solid #ef4444;border-radius:8px;padding:10px 14px;margin-bottom:10px;">
+        <strong id="ntbcBulkCount" style="color:var(--text-strong);">Đã chọn 0 ghim</strong>
+        <button type="button" id="ntbcBulkDeleteBtn" class="defect-btn danger" style="padding:6px 12px;" onclick="ntbcDeleteSelected()">🗑️ Xóa các ghim đã chọn</button>
+        <button type="button" class="defect-btn" style="padding:6px 12px;" onclick="ntbcClearSelection()">Bỏ chọn</button>
+    </div>
     <div id="ntbcTableContainer" class="table-container">
         <table>
             <thead>
                 <tr>
+                    <th style="width:40px;"><input type="checkbox" id="ntbcSelectAll" title="Chọn tất cả ghim có thể xóa" onchange="ntbcToggleSelectAll(this.checked)" style="width:18px;height:18px;cursor:pointer;"></th>
                     <th>#</th>
                     <th>Mặt bằng</th>
                     <th>Tầng</th>
@@ -4802,8 +4902,8 @@
         if (logoutBtn) logoutBtn.hidden = !isLoggedIn;
         if (uploadLabel) { uploadLabel.hidden = !dfCanChangePlan(); uploadLabel.style.display = dfCanChangePlan() ? '' : 'none'; }
         if (delPlanBtn) { delPlanBtn.hidden = !isSuperAdmin; delPlanBtn.style.display = isSuperAdmin ? '' : 'none'; }
-        if (rotateBtn) { rotateBtn.hidden = !dfCanChangePlan(); rotateBtn.style.display = dfCanChangePlan() ? '' : 'none'; }
-        if (zoomRotateBtn) { zoomRotateBtn.hidden = !dfCanChangePlan(); zoomRotateBtn.style.display = dfCanChangePlan() ? '' : 'none'; }
+        if (rotateBtn) { rotateBtn.hidden = false; rotateBtn.style.display = ''; }
+        if (zoomRotateBtn) { zoomRotateBtn.hidden = false; zoomRotateBtn.style.display = ''; }
         if (toolGroup) toolGroup.hidden = !canPin;
         const fsTools = document.getElementById('dfFsFloatingTools');
         if (fsTools) fsTools.style.visibility = canPin ? 'visible' : 'hidden';
@@ -4993,32 +5093,87 @@
         dfDrawView();
     }
 
+    const PLAN_ROTATION_KEY = 'gma_plan_rotations_v1';
+    let dfVpLocked = false;
+    let ntbcVpLocked = false;
+    function planLoadRotations() {
+        try { return JSON.parse(localStorage.getItem(PLAN_ROTATION_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function planGetRotation(drawingId) {
+        if (!drawingId) return 0;
+        const map = planLoadRotations();
+        const deg = Number(map[drawingId]) || 0;
+        return ((deg % 360) + 360) % 360;
+    }
+    function planSetRotation(drawingId, deg) {
+        if (!drawingId) return 0;
+        const normDeg = ((Number(deg) || 0) % 360 + 360) % 360;
+        const map = planLoadRotations();
+        map[drawingId] = normDeg;
+        try { localStorage.setItem(PLAN_ROTATION_KEY, JSON.stringify(map)); } catch (e) {}
+        return normDeg;
+    }
+    function planMapPt(x, y, deg) {
+        let px = Number(x) || 0, py = Number(y) || 0;
+        const steps = ((((Number(deg) || 0) % 360) + 360) % 360) / 90;
+        for (let i = 0; i < steps; i++) { const nx = 100 - py; py = px; px = nx; }
+        return { x: +px.toFixed(3), y: +py.toFixed(3) };
+    }
+    function planUnmapPt(vx, vy, deg) {
+        let px = Number(vx) || 0, py = Number(vy) || 0;
+        const steps = ((((360 - ((Number(deg) || 0) % 360)) % 360) + 360) % 360) / 90;
+        for (let i = 0; i < steps; i++) { const nx = 100 - py; py = px; px = nx; }
+        return { x: Math.max(0, Math.min(100, +px.toFixed(2))), y: Math.max(0, Math.min(100, +py.toFixed(2))) };
+    }
+    function planApplyImgRotation(stageEl, imgEl, origW, origH, deg) {
+        const isSide = (deg === 90 || deg === 270);
+        const w = isSide ? origH : origW;
+        const h = isSide ? origW : origH;
+        stageEl.style.width = w + 'px';
+        stageEl.style.height = h + 'px';
+        if (deg === 0) {
+            imgEl.classList.remove('is-rotated');
+            imgEl.style.width = '';
+            imgEl.style.height = '';
+            imgEl.style.transform = '';
+        } else {
+            imgEl.classList.add('is-rotated');
+            imgEl.style.width = origW + 'px';
+            imgEl.style.height = origH + 'px';
+            imgEl.style.transform = `translate(-50%, -50%) rotate(${deg}deg)`;
+        }
+        return { w, h };
+    }
+    function bindDpadControls(containerId, panStepFn) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        const STEP = 110;
+        const dirs = { up: [0, STEP], down: [0, -STEP], left: [STEP, 0], right: [-STEP, 0] };
+        let timer = null;
+        const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+        el.querySelectorAll('button[data-dir]').forEach(btn => {
+            const d = dirs[btn.dataset.dir];
+            if (!d) return;
+            btn.addEventListener('pointerdown', e => {
+                e.stopPropagation();
+                panStepFn(d[0], d[1]);
+                stop();
+                timer = setInterval(() => panStepFn(d[0], d[1]), 110);
+            });
+            ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
+        });
+    }
     function dfRotatePt90CW(x, y) { return { x: +(100 - Number(y)).toFixed(3), y: +Number(x).toFixed(3) }; }
 
-    async function dfRotateCurrentPlan() {
-        if (!dfCanChangePlan()) { alert('Chỉ Admin mới được xoay bản vẽ.'); return; }
+    function dfRotateCurrentPlan() {
         const current = dfState.drawings.find(d => d.id === dfState.currentDrawingId) || dfState.drawings[0];
-        if (!current || !current.url) return;
-        const img = new Image(); img.crossOrigin = 'anonymous'; img.src = current.url; await img.decode();
-        const w = img.naturalWidth || current.width || 1600, h = img.naturalHeight || current.height || 1100;
-        const canvas = document.createElement('canvas'); canvas.width = h; canvas.height = w;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.translate(canvas.width / 2, canvas.height / 2); ctx.rotate(Math.PI / 2);
-        ctx.drawImage(img, -w / 2, -h / 2, w, h);
-        current.url = canvas.toDataURL('image/jpeg', 0.8);
-        current.width = canvas.width; current.height = canvas.height; current.updatedAt = getTodayString();
-        const affectedDefects = [];
-        dfState.defects.forEach(d => {
-            if (d.drawingId === current.id) {
-                if (d.x !== '' && d.x != null) { const p1 = dfRotatePt90CW(d.x, d.y); d.x = p1.x; d.y = p1.y; }
-                if (d.x2 !== '' && d.x2 != null) { const p2 = dfRotatePt90CW(d.x2, d.y2); d.x2 = p2.x; d.y2 = p2.y; }
-                affectedDefects.push(d);
-            }
-        });
-        dfView.key = ''; dfSaveLocal(); dfRenderAll();
-        try { await dfPushToSheet('upsert_drawing', { drawing: current, defects: affectedDefects }); }
-        catch (err) { alert('Đã xoay trên màn hình nhưng đồng bộ Sheet lỗi: ' + err.message); }
+        if (!current) return;
+        const nextDeg = planSetRotation(current.id, planGetRotation(current.id) + 90);
+        dfView.key = '';
+        dfRenderPlan();
+        if (typeof ntbcRenderPlan === 'function') { ntbcView.key = ''; ntbcRenderPlan(); }
+        const btn = document.getElementById('dfRotateBtn');
+        if (btn) btn.title = `Xoay mặt bằng 90° (hiện tại: ${nextDeg}°)`;
     }
 
     function dfSetTool(tool) {
@@ -5036,8 +5191,11 @@
     function dfBuildShapeSvg(item, invScale, isPreview = false) {
         const type = item.pinType || 'pin';
         if (!['arrow', 'rect', 'line'].includes(type)) return '';
-        const x1 = Number(item.x), y1 = Number(item.y);
-        const x2 = Number(item.x2 ?? x1), y2 = Number(item.y2 ?? y1);
+        const _rotDeg = isPreview ? 0 : (arguments[3] || 0);
+        const _p1 = _rotDeg ? planMapPt(item.x, item.y, _rotDeg) : { x: Number(item.x), y: Number(item.y) };
+        const _p2 = _rotDeg ? planMapPt(item.x2 ?? item.x, item.y2 ?? item.y, _rotDeg) : { x: Number(item.x2 ?? item.x), y: Number(item.y2 ?? item.y) };
+        const x1 = _p1.x, y1 = _p1.y;
+        const x2 = _p2.x, y2 = _p2.y;
         const color = isPreview ? '#2563eb' : dfGetContractorColor(item.contractor, item.status);
         const sw = 0.35 * invScale;
         const uidAttr = isPreview ? '' : `data-uid="${escAttr(item.uid)}" class="df-shape-group"`;
@@ -5058,7 +5216,8 @@
         if (!current) { svg.innerHTML = ''; return; }
         const invScale = dfView.s ? (1 / dfView.s) : 1;
         const list = dfGetPlanFilteredDefects(current);
-        let html = list.map(d => dfBuildShapeSvg(d, invScale, false)).join('');
+        const rotDeg = planGetRotation(current.id);
+        let html = list.map(d => dfBuildShapeSvg(d, invScale, false, rotDeg)).join('');
         if (dfDraftShape) html += dfBuildShapeSvg(dfDraftShape, invScale, true);
         svg.innerHTML = html;
         svg.querySelectorAll('.df-shape-group').forEach(g => g.addEventListener('click', e => {
@@ -5094,24 +5253,28 @@
             return;
         }
         empty.hidden = true; stage.hidden = false;
-        const w = Number(current.width) || 1600, h = Number(current.height) || 1100;
-        stage.style.width = w + 'px'; stage.style.height = h + 'px';
+        const origW = Number(current.width) || 1600, origH = Number(current.height) || 1100;
+        const rotDeg = planGetRotation(current.id);
+        const { w, h } = planApplyImgRotation(stage, img, origW, origH, rotDeg);
         if (img.src !== current.url) img.src = current.url;
-        if (dfView.key !== current.id) { dfView.key = current.id; dfView.w = w; dfView.h = h; dfFitView(); }
+        const viewKey = current.id + '@' + rotDeg;
+        if (dfView.key !== viewKey) { dfView.key = viewKey; dfView.w = w; dfView.h = h; dfFitView(); }
 
         const list = dfGetPlanFilteredDefects(current);
         pinsBox.innerHTML = list.map(d => {
             const type = d.pinType || 'pin', cls = DF_STATUS_CLS[d.status] || 's-open';
             const bgColor = dfGetContractorColor(d.contractor, d.status), fgColor = dfGetContrastText(bgColor);
             const label = esc(dfFormatDefectLabel(d, current)), doneOp = d.status === 'Closed' ? 'opacity:0.78;' : '';
-            if (type === 'text') return `<button type="button" class="df-text-tag ${cls}" style="left:${d.x}%;top:${d.y}%;background:${bgColor};color:${fgColor};border-color:#fff;${doneOp}" data-uid="${escAttr(d.uid)}">${label} ${esc((d.description || '').slice(0, 18))}</button>`;
+            const p1 = planMapPt(d.x, d.y, rotDeg);
+            if (type === 'text') return `<button type="button" class="df-text-tag ${cls}" style="left:${p1.x}%;top:${p1.y}%;background:${bgColor};color:${fgColor};border-color:#fff;${doneOp}" data-uid="${escAttr(d.uid)}">${label} ${esc((d.description || '').slice(0, 18))}</button>`;
             if (['arrow', 'rect', 'line'].includes(type)) {
-                const lx = type === 'rect' ? Math.min(Number(d.x), Number(d.x2 ?? d.x)) : Number(d.x);
-                const ly = type === 'rect' ? Math.min(Number(d.y), Number(d.y2 ?? d.y)) : Number(d.y);
+                const p2 = planMapPt(d.x2 ?? d.x, d.y2 ?? d.y, rotDeg);
+                const lx = type === 'rect' ? Math.min(p1.x, p2.x) : p1.x;
+                const ly = type === 'rect' ? Math.min(p1.y, p2.y) : p1.y;
                 return `<button type="button" class="df-pin ${cls}" style="left:${lx}%;top:${ly}%;background:${bgColor};color:${fgColor};${doneOp}" data-uid="${escAttr(d.uid)}">${label}</button>`;
             }
             const extraCls = type === 'circle' ? ' pin-circle' : '';
-            return `<button type="button" class="df-pin ${cls}${extraCls}" style="left:${d.x}%;top:${d.y}%;background:${bgColor};color:${fgColor};${doneOp}" data-uid="${escAttr(d.uid)}">${type === 'circle' ? dfPad(d.code) : label}</button>`;
+            return `<button type="button" class="df-pin ${cls}${extraCls}" style="left:${p1.x}%;top:${p1.y}%;background:${bgColor};color:${fgColor};${doneOp}" data-uid="${escAttr(d.uid)}">${type === 'circle' ? dfPad(d.code) : label}</button>`;
         }).join('');
         pinsBox.querySelectorAll('button[data-uid]').forEach(btn => btn.addEventListener('click', e => {
             e.stopPropagation();
@@ -5490,9 +5653,10 @@
 
         const getPtPct = e => {
             const r = vp.getBoundingClientRect();
-            const x = ((e.clientX - r.left - dfView.tx) / dfView.s / dfView.w) * 100;
-            const y = ((e.clientY - r.top - dfView.ty) / dfView.s / dfView.h) * 100;
-            return { x: Math.max(0, Math.min(100, +x.toFixed(2))), y: Math.max(0, Math.min(100, +y.toFixed(2))) };
+            const vx = Math.max(0, Math.min(100, ((e.clientX - r.left - dfView.tx) / dfView.s / dfView.w) * 100));
+            const vy = Math.max(0, Math.min(100, ((e.clientY - r.top - dfView.ty) / dfView.s / dfView.h) * 100));
+            const rotDeg = planGetRotation(dfState.currentDrawingId);
+            return rotDeg ? planUnmapPt(vx, vy, rotDeg) : { x: +vx.toFixed(2), y: +vy.toFixed(2) };
         };
 
         const openNewOrRepin = (pt1, pt2, toolType) => {
@@ -5543,11 +5707,12 @@
         vp.addEventListener('pointermove', e => {
             if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
             if (pinch && pts.size === 2) {
+                if (dfVpLocked) return;
                 const [a, b] = [...pts.values()], r = vp.getBoundingClientRect(), d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
                 dfZoomAt(d / pinch.dist, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); pinch.dist = d; return;
             }
             if (activeDraw && activeDraw.id === e.pointerId) { const curPt = getPtPct(e); dfDraftShape = { pinType: activeDraw.tool, x: activeDraw.start.x, y: activeDraw.start.y, x2: curPt.x, y2: curPt.y }; dfRenderOverlaySvg(); return; }
-            if (drag && drag.id === e.pointerId) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 5) drag.moved = true; dfView.tx = drag.tx + dx; dfView.ty = drag.ty + dy; dfDrawView(); }
+            if (drag && drag.id === e.pointerId) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 5) drag.moved = true; if (dfVpLocked) return; dfView.tx = drag.tx + dx; dfView.ty = drag.ty + dy; dfDrawView(); }
         });
         const endPt = e => {
             if (activeDraw && activeDraw.id === e.pointerId) {
@@ -5562,6 +5727,7 @@
         };
         vp.addEventListener('pointerup', endPt); vp.addEventListener('pointercancel', endPt);
         vp.addEventListener('wheel', e => {
+            if (dfVpLocked) return;
             e.preventDefault(); const r = vp.getBoundingClientRect();
             dfZoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
         }, { passive: false });
@@ -5569,6 +5735,16 @@
         document.getElementById('dfZoomIn')?.addEventListener('click', () => dfZoomAt(1.3, vp.clientWidth / 2, vp.clientHeight / 2));
         document.getElementById('dfZoomOut')?.addEventListener('click', () => dfZoomAt(1 / 1.3, vp.clientWidth / 2, vp.clientHeight / 2));
         document.getElementById('dfZoomFit')?.addEventListener('click', dfFitView);
+        document.getElementById('dfLockVpBtn')?.addEventListener('click', e => {
+            dfVpLocked = !dfVpLocked;
+            const btn = e.currentTarget;
+            btn.classList.toggle('locked', dfVpLocked);
+            btn.setAttribute('aria-pressed', String(dfVpLocked));
+            btn.textContent = dfVpLocked ? '🔒' : '🔓';
+            btn.title = dfVpLocked ? 'Đã khoá viewport (bấm để mở khoá)' : 'Khoá / mở khoá kéo & zoom mặt bằng';
+            vp.classList.toggle('vp-locked', dfVpLocked);
+        });
+        bindDpadControls('dfDpad', (dx, dy) => { dfView.tx += dx; dfView.ty += dy; dfDrawView(); });
 
         let dfCamStream = null, dfCamFacing = 'environment', dfCamTarget = 'Before';
         const camModal = document.getElementById('dfCamModal');
@@ -5776,6 +5952,7 @@
     const ntbcView = { s: 1, tx: 0, ty: 0, w: 0, h: 0, fit: 1, key: '' };
     let ntbcIsFullscreen = false;
     let ntbcEditingUid = '';
+    let ntbcDraftPin = null;
     let ntbcEditingPhotos = [];
 
     const ntbcTodayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -6065,6 +6242,7 @@
         document.getElementById('ntbcFloatPanBtn')?.classList.toggle('active-pan', !isWheel);
         document.getElementById('ntbcFloatWheelBtn')?.classList.toggle('active-wheel', isWheel);
         document.getElementById('ntbcViewport')?.classList.toggle('pinning', ntbcCanPin() && (isWheel || !!ntbcState.activeTaskKey));
+        document.getElementById('ntbcViewport')?.classList.toggle('ntbc-quick', ntbcCanPin() && !!ntbcState.activeTaskKey);
         const st = document.getElementById('ntbcContinuousStatus');
         if (st) {
             if (!ntbcCanPin()) { st.className = 'ntbc-status-pill'; st.textContent = '🔒 Khách chỉ xem — Đăng nhập để ghim'; }
@@ -6114,10 +6292,12 @@
         if (current) { ntbcState.drawingId = current.id; sel.value = current.id; }
         if (!current) { stage.hidden = true; empty.hidden = false; pinsBox.innerHTML = ''; if (stats) stats.innerHTML = ''; return; }
         empty.hidden = true; stage.hidden = false;
-        const w = Number(current.width) || 1400, h = Number(current.height) || 900;
-        stage.style.width = w + 'px'; stage.style.height = h + 'px';
+        const origW = Number(current.width) || 1400, origH = Number(current.height) || 900;
+        const rotDeg = planGetRotation(current.id);
+        const { w, h } = planApplyImgRotation(stage, img, origW, origH, rotDeg);
         if (img.src !== current.url) img.src = current.url;
-        if (ntbcView.key !== current.id) { ntbcView.key = current.id; ntbcView.w = w; ntbcView.h = h; ntbcFitView(); }
+        const viewKey = current.id + '@' + rotDeg;
+        if (ntbcView.key !== viewKey) { ntbcView.key = viewKey; ntbcView.w = w; ntbcView.h = h; ntbcFitView(); }
 
         const drawingPins = ntbcState.pins.filter(p => p.drawingId === current.id);
         const pins = drawingPins.filter(p => {
@@ -6128,7 +6308,8 @@
         pinsBox.innerHTML = pins.map(p => {
             const bg = dfGetContractorColor(p.contractor), fg = dfGetContrastText(bg), taskNum = ntbcGetPinTaskNum(p);
             const dateHint = ntbcFormatIsoVi(ntbcParsePinDateIso(p));
-            return `<button type="button" class="ntbc-pin" style="left:${p.x}%;top:${p.y}%;background:${bg};color:${fg};" data-uid="${escAttr(p.uid)}" title="${esc(p.contractor)} · #${taskNum} ${esc(p.taskLabel)}${dateHint ? ' · ' + esc(dateHint) : ''}">${taskNum}</button>`;
+            const pt = planMapPt(p.x, p.y, rotDeg);
+            return `<button type="button" class="ntbc-pin" style="left:${pt.x}%;top:${pt.y}%;background:${bg};color:${fg};" data-uid="${escAttr(p.uid)}" title="${esc(p.contractor)} · #${taskNum} ${esc(p.taskLabel)}${dateHint ? ' · ' + esc(dateHint) : ''}">${taskNum}</button>`;
         }).join('');
         pinsBox.querySelectorAll('.ntbc-pin').forEach(btn => btn.addEventListener('click', e => {
             e.stopPropagation();
@@ -6147,13 +6328,14 @@
         const tbody = document.getElementById('ntbcTableBody'), chip = document.getElementById('ntbcTotalPinsChip'); if (!tbody) return;
         const filtered = ntbcGetFilteredTablePins();
         if (chip) chip.textContent = filtered.length === ntbcState.pins.length ? `${ntbcState.pins.length} ghim` : `${filtered.length}/${ntbcState.pins.length} ghim`;
-        if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:18px;color:var(--text-muted);">${ntbcState.pins.length ? 'Không có ghim nào khớp bộ lọc hiện tại.' : 'Chưa có ghim công tác nào trên mặt bằng.'}</td></tr>`; return; }
+        if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:18px;color:var(--text-muted);">${ntbcState.pins.length ? 'Không có ghim nào khớp bộ lọc hiện tại.' : 'Chưa có ghim công tác nào trên mặt bằng.'}</td></tr>`; ntbcUpdateBulkBar(); return; }
         const allDrawings = ntbcGetAllDrawings();
         tbody.innerHTML = filtered.map(p => {
             const dr = allDrawings.find(d => d.id === p.drawingId), bg = dfGetContractorColor(p.contractor), fg = dfGetContrastText(bg), taskNum = ntbcGetPinTaskNum(p);
             const canEdit = ntbcCanManagePin(p), dateLabel = ntbcFormatIsoVi(ntbcParsePinDateIso(p));
             const thumb = p.photos?.[0] ? `<img class="df-thumb" src="${p.photos[0]}" style="width:40px;height:30px;vertical-align:middle;margin-right:6px;" alt="">` : '';
             return `<tr>
+                <td>${canEdit ? `<input type="checkbox" class="ntbc-row-chk" data-uid="${escAttr(p.uid)}" ${ntbcSelected.has(p.uid) ? 'checked' : ''} onchange="ntbcToggleSelect('${escAttr(p.uid)}', this.checked)" style="width:18px;height:18px;cursor:pointer;">` : ''}</td>
                 <td><strong style="color:${bg};">#${taskNum}</strong></td>
                 <td>${esc(dr ? dr.name : '—')}</td>
                 <td>${esc(p.floor || '—')}</td>
@@ -6164,7 +6346,53 @@
                 <td>${canEdit ? `<div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="defect-btn" style="padding:4px 9px;font-size:12px;" onclick="ntbcEditPin('${escAttr(p.uid)}')">Sửa</button><button type="button" class="defect-btn danger" style="padding:4px 9px;font-size:12px;" onclick="ntbcDeletePin('${escAttr(p.uid)}')">Xóa</button></div>` : `<span style="font-size:12px;color:var(--text-muted);">Chỉ xem</span>`}</td>
             </tr>`;
         }).join('');
+        ntbcUpdateBulkBar();
     }
+
+    /* ===== Chọn nhiều ghim để xóa ===== */
+    const ntbcSelected = new Set();
+    function ntbcGetSelectableUids() {
+        return ntbcGetFilteredTablePins().filter(p => ntbcCanManagePin(p)).map(p => p.uid);
+    }
+    function ntbcUpdateBulkBar() {
+        const valid = new Set(ntbcGetSelectableUids());
+        Array.from(ntbcSelected).forEach(u => { if (!valid.has(u)) ntbcSelected.delete(u); });
+        const bar = document.getElementById('ntbcBulkBar'), cnt = document.getElementById('ntbcBulkCount'), all = document.getElementById('ntbcSelectAll');
+        if (bar) bar.style.display = ntbcSelected.size ? 'flex' : 'none';
+        if (cnt) cnt.textContent = `Đã chọn ${ntbcSelected.size} ghim`;
+        if (all) {
+            all.checked = valid.size > 0 && ntbcSelected.size === valid.size;
+            all.indeterminate = ntbcSelected.size > 0 && ntbcSelected.size < valid.size;
+        }
+    }
+    window.ntbcToggleSelect = function(uid, checked) {
+        if (checked) ntbcSelected.add(uid); else ntbcSelected.delete(uid);
+        ntbcUpdateBulkBar();
+    };
+    window.ntbcToggleSelectAll = function(checked) {
+        ntbcSelected.clear();
+        if (checked) ntbcGetSelectableUids().forEach(u => ntbcSelected.add(u));
+        document.querySelectorAll('#ntbcTableBody .ntbc-row-chk').forEach(c => { c.checked = ntbcSelected.has(c.dataset.uid); });
+        ntbcUpdateBulkBar();
+    };
+    window.ntbcClearSelection = function() { window.ntbcToggleSelectAll(false); };
+    window.ntbcDeleteSelected = async function() {
+        const uids = Array.from(ntbcSelected).filter(u => { const p = ntbcState.pins.find(x => x.uid === u); return p && ntbcCanManagePin(p); });
+        if (!uids.length) return;
+        if (!confirm(`Xóa ${uids.length} ghim đã chọn? Thao tác này không thể hoàn tác.`)) return;
+        const btn = document.getElementById('ntbcBulkDeleteBtn');
+        if (btn) { btn.disabled = true; btn.textContent = 'ĐANG XÓA...'; }
+        const set = new Set(uids);
+        ntbcState.pins = ntbcState.pins.filter(p => !set.has(p.uid));
+        ntbcSelected.clear(); ntbcSaveLocal(); ntbcRenderAll();
+        let failed = 0;
+        for (const uid of uids) {
+            try { await ntbcPushToSheet('delete', { id: uid }, true); } catch (e) { failed++; console.warn(e); }
+        }
+        try { await ntbcSyncFromSheet(true); } catch (_) {}
+        if (btn) { btn.disabled = false; btn.textContent = '🗑️ Xóa các ghim đã chọn'; }
+        if (failed) alert(`Đã xóa trên màn hình nhưng ${failed}/${uids.length} ghim chưa xóa được trên Google Sheet. Bấm "Đồng bộ" để kiểm tra lại.`);
+    };
 
     function ntbcRenderTimeline() {
         const container = document.getElementById('ntbcTimelineContainer'); if (!container) return;
@@ -6201,14 +6429,17 @@
     }
     window.ntbcAddCapturedPhoto = function(dataUrl) { if (!ntbcEditingUid || !dataUrl) return; if (ntbcEditingPhotos.length < 4) ntbcEditingPhotos.push(dataUrl); ntbcRenderEditThumbs(); };
 
-    function ntbcOpenEditModal(pin) {
-        if (!ntbcCanManagePin(pin)) { alert('Bạn chỉ có thể sửa hoặc xóa ghim do chính tài khoản của bạn tạo.'); return; }
+    function ntbcOpenEditModal(pin, isDraft = false) {
+        if (!isDraft && !ntbcCanManagePin(pin)) { alert('Bạn chỉ có thể sửa hoặc xóa ghim do chính tài khoản của bạn tạo.'); return; }
+        ntbcDraftPin = isDraft ? pin : null;
+        const delBtn = document.getElementById('ntbcEditDeleteBtn'); if (delBtn) delBtn.style.display = isDraft ? 'none' : '';
+        const saveBtn = document.getElementById('ntbcEditSaveBtn'); if (saveBtn) saveBtn.textContent = isDraft ? 'Ghim công tác' : 'Lưu thay đổi';
         ntbcEditingUid = pin.uid; ntbcEditingPhotos = Array.isArray(pin.photos) ? [...pin.photos] : [];
         const modal = document.getElementById('ntbcEditModal'), title = document.getElementById('ntbcEditTitle'), meta = document.getElementById('ntbcEditMeta');
         const cSel = document.getElementById('ntbcEditContractor'), tSel = document.getElementById('ntbcEditTask');
         if (!modal || !cSel || !tSel) return;
         const dr = ntbcGetAllDrawings().find(d => d.id === pin.drawingId);
-        if (title) title.textContent = `✏️ Sửa ghim #${ntbcGetPinTaskNum(pin)}`;
+        if (title) title.textContent = isDraft ? `📍 Ghim công tác mới #${ntbcGetPinTaskNum(pin)}` : `✏️ Sửa ghim #${ntbcGetPinTaskNum(pin)}`;
         if (meta) meta.textContent = `Mặt bằng: ${dr ? dr.name : '—'} · Toạ độ: ${Number(pin.x).toFixed(1)}%, ${Number(pin.y).toFixed(1)}% · Người ghim: ${pin.createdBy || '—'}`;
         const contractors = [...new Set([...ntbcGetEffectiveAllowedContractors(), pin.contractor].filter(Boolean))];
         cSel.innerHTML = contractors.map(c => `<option value="${escAttr(c)}">${esc(c)}</option>`).join('');
@@ -6226,7 +6457,7 @@
         ntbcRenderEditThumbs(); modal.hidden = false;
     }
 
-    function ntbcCloseEditModal() { const modal = document.getElementById('ntbcEditModal'); if (modal) modal.hidden = true; ntbcEditingUid = ''; ntbcEditingPhotos = []; }
+    function ntbcCloseEditModal() { const modal = document.getElementById('ntbcEditModal'); if (modal) modal.hidden = true; ntbcEditingUid = ''; ntbcEditingPhotos = []; ntbcDraftPin = null; }
 
     window.ntbcDeletePin = async function(uid) {
         const pin = ntbcState.pins.find(x => x.uid === uid);
@@ -6264,16 +6495,41 @@
         const lbl = ntbcIsFullscreen ? '🗗 Thu nhỏ' : '⛶ Full màn'; btn.textContent = lbl; if (tb) tb.textContent = lbl;
         requestAnimationFrame(() => ntbcFitView());
     }
-    function ntbcCreatePin(x, y, contractor, taskLabel) {
-        if (!ntbcCanPin()) return; const current = ntbcGetCurrentDrawing(); if (!current) return;
+    // Tầng cụ thể đang chọn (hoặc tầng của mặt bằng riêng). Rỗng = chưa chọn tầng
+    function ntbcResolveFloor() {
+        if (ntbcState.floor) return ntbcState.floor;
+        const cur = ntbcGetCurrentDrawing();
+        return (cur && !cur.isTypical && cur.floor) ? cur.floor : '';
+    }
+    function ntbcRequireFloor() {
+        if (ntbcResolveFloor()) return true;
+        alert('Bạn chưa chọn tầng !');
+        return false;
+    }
+    function ntbcBuildPin(x, y, contractor, taskLabel) {
+        if (!ntbcCanPin()) return null; const current = ntbcGetCurrentDrawing(); if (!current) return null;
+        if (!ntbcRequireFloor()) return null;
         const tasks = ntbcGetTasksForContractor(contractor), foundTask = tasks.find(t => t.label === taskLabel);
         const pinNum = foundTask ? foundTask.num : 1, workDate = ntbcState.showAllDates ? ntbcTodayIso() : (ntbcState.viewDate || ntbcTodayIso());
-        const pin = { uid: dfUid(), num: pinNum, drawingId: current.id, tower: ntbcState.tower || current.tower || '', floor: ntbcState.floor || current.floor || '', contractor, taskLabel, x, y, workDate, photos: [], createdById: dfAuth.userId || '', createdBy: dfAuth.userName || dfAuth.userId, createdAt: `${getTodayString()} ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` };
+        return { uid: dfUid(), num: pinNum, drawingId: current.id, tower: ntbcState.tower || current.tower || '', floor: ntbcResolveFloor(), contractor, taskLabel, x, y, workDate, photos: [], createdById: dfAuth.userId || '', createdBy: dfAuth.userName || dfAuth.userId, createdAt: `${getTodayString()} ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` };
+    }
+    function ntbcCommitPin(pin) {
         ntbcState.pins.unshift(pin); ntbcSaveLocal(); ntbcRenderPlan(); ntbcRenderTable(); ntbcRenderTimeline(); ntbcPushPinToSheet(pin);
+    }
+    // Thao tác nhanh (công tác ON): ghim ngay, không hiện form
+    function ntbcCreatePin(x, y, contractor, taskLabel) {
+        const pin = ntbcBuildPin(x, y, contractor, taskLabel);
+        if (pin) ntbcCommitPin(pin);
+    }
+    // Chế độ bánh xe: mở form điền thông tin rồi mới ghim
+    function ntbcCreatePinWithForm(x, y, contractor, taskLabel) {
+        const pin = ntbcBuildPin(x, y, contractor, taskLabel);
+        if (pin) ntbcOpenEditModal(pin, true);
     }
     function ntbcCloseWheel() { document.getElementById('ntbcWheelBackdrop').hidden = true; document.getElementById('ntbcWheelMenu').hidden = true; }
     function ntbcOpenWheel(clientX, clientY, pctX, pctY) {
         if (!ntbcCanPin()) return;
+        if (!ntbcRequireFloor()) return;
         const backdrop = document.getElementById('ntbcWheelBackdrop'), menu = document.getElementById('ntbcWheelMenu'), title = document.getElementById('ntbcWheelTitle'), grid = document.getElementById('ntbcWheelGrid');
         if (!backdrop || !menu || !grid) return;
         ntbcState.wheelPos = { x: pctX, y: pctY };
@@ -6286,7 +6542,7 @@
                 const tasks = ntbcGetTasksForContractor(ntbcState.contractor), color = dfGetContractorColor(ntbcState.contractor);
                 title.textContent = `2. Công tác (${ntbcState.contractor})`;
                 grid.innerHTML = tasks.map(t => `<button type="button" class="ntbc-wheel-item" data-task="${escAttr(t.label)}"><span class="dot" style="background:${color};"></span><span>#${t.num} ${esc(t.label)}</span></button>`).join('');
-                grid.querySelectorAll('.ntbc-wheel-item').forEach(b => b.addEventListener('click', () => { ntbcCreatePin(ntbcState.wheelPos.x, ntbcState.wheelPos.y, ntbcState.contractor, b.dataset.task); ntbcCloseWheel(); }));
+                grid.querySelectorAll('.ntbc-wheel-item').forEach(b => b.addEventListener('click', () => { ntbcCloseWheel(); ntbcCreatePinWithForm(ntbcState.wheelPos.x, ntbcState.wheelPos.y, ntbcState.contractor, b.dataset.task); }));
             }
         };
         renderStep(); backdrop.hidden = false; menu.hidden = false;
@@ -6334,13 +6590,18 @@
         document.getElementById('dfCaptureNtbc')?.addEventListener('change', handleNtbcPhotos);
         document.getElementById('ntbcEditDeleteBtn')?.addEventListener('click', () => { const uid = ntbcEditingUid; if (!uid) return; ntbcCloseEditModal(); window.ntbcDeletePin(uid); });
         document.getElementById('ntbcEditForm')?.addEventListener('submit', e => {
-            e.preventDefault(); const pin = ntbcState.pins.find(x => x.uid === ntbcEditingUid);
-            if (!pin || !ntbcCanManagePin(pin)) { ntbcCloseEditModal(); return; }
+            e.preventDefault();
+            const draft = ntbcDraftPin && ntbcDraftPin.uid === ntbcEditingUid ? ntbcDraftPin : null;
+            const pin = draft || ntbcState.pins.find(x => x.uid === ntbcEditingUid);
+            if (!pin || (!draft && !ntbcCanManagePin(pin))) { ntbcCloseEditModal(); return; }
+            if (!document.getElementById('ntbcEditFloor').value.trim()) { alert('Bạn chưa chọn tầng !'); document.getElementById('ntbcEditFloor').focus(); return; }
             const newContractor = document.getElementById('ntbcEditContractor').value, newTask = document.getElementById('ntbcEditTask').value, newFloor = document.getElementById('ntbcEditFloor').value.trim(), newDate = document.getElementById('ntbcEditDate').value || ntbcParsePinDateIso(pin) || ntbcTodayIso(), newNote = document.getElementById('ntbcEditNote').value.trim();
             const tasks = ntbcGetTasksForContractor(newContractor), found = tasks.find(t => t.label === newTask);
             pin.contractor = newContractor; pin.taskLabel = newTask; pin.num = found ? found.num : (pin.num || 1); pin.floor = newFloor; pin.workDate = newDate; pin.note = newNote; pin.photos = [...ntbcEditingPhotos];
             pin.updatedBy = dfAuth.userName || dfAuth.userId; pin.updatedAt = `${getTodayString()} ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
-            ntbcSaveLocal(); ntbcCloseEditModal(); ntbcRenderAll(); ntbcPushPinToSheet(pin);
+            ntbcCloseEditModal();
+            if (draft) { ntbcCommitPin(pin); ntbcRenderAll(); }
+            else { ntbcSaveLocal(); ntbcRenderAll(); ntbcPushPinToSheet(pin); }
         });
         document.getElementById('ntbcSamplePlanBtn')?.addEventListener('click', () => {
             let sample = ntbcState.localDrawings.find(d => d.id === 'ntbc_sample_plan');
@@ -6368,7 +6629,14 @@
 
         const vp = document.getElementById('ntbcViewport'); if (!vp) return;
         const pts = new Map(); let drag = null, pinch = null;
-        const getPct = e => { const r = vp.getBoundingClientRect(); return { x: Math.max(0, Math.min(100, +(((e.clientX - r.left - ntbcView.tx) / ntbcView.s / ntbcView.w) * 100).toFixed(2))), y: Math.max(0, Math.min(100, +(((e.clientY - r.top - ntbcView.ty) / ntbcView.s / ntbcView.h) * 100).toFixed(2))) }; };
+        const getPct = e => {
+            const r = vp.getBoundingClientRect();
+            const vx = Math.max(0, Math.min(100, ((e.clientX - r.left - ntbcView.tx) / ntbcView.s / ntbcView.w) * 100));
+            const vy = Math.max(0, Math.min(100, ((e.clientY - r.top - ntbcView.ty) / ntbcView.s / ntbcView.h) * 100));
+            const cur = ntbcGetCurrentDrawing();
+            const rotDeg = cur ? planGetRotation(cur.id) : 0;
+            return rotDeg ? planUnmapPt(vx, vy, rotDeg) : { x: +vx.toFixed(2), y: +vy.toFixed(2) };
+        };
         vp.addEventListener('pointerdown', e => {
             if (e.target.closest('button')) return; if (!ntbcGetCurrentDrawing()) return;
             vp.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -6377,8 +6645,8 @@
         });
         vp.addEventListener('pointermove', e => {
             if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-            if (pinch && pts.size === 2) { const [a, b] = [...pts.values()], r = vp.getBoundingClientRect(), d = Math.hypot(b.x - a.x, b.y - a.y) || 1; ntbcZoomAt(d / pinch.dist, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); pinch.dist = d; return; }
-            if (drag && drag.id === e.pointerId) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 5) drag.moved = true; ntbcView.tx = drag.tx + dx; ntbcView.ty = drag.ty + dy; ntbcDrawView(); }
+            if (pinch && pts.size === 2) { if (ntbcVpLocked) return; const [a, b] = [...pts.values()], r = vp.getBoundingClientRect(), d = Math.hypot(b.x - a.x, b.y - a.y) || 1; ntbcZoomAt(d / pinch.dist, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); pinch.dist = d; return; }
+            if (drag && drag.id === e.pointerId) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 5) drag.moved = true; if (ntbcVpLocked) return; ntbcView.tx = drag.tx + dx; ntbcView.ty = drag.ty + dy; ntbcDrawView(); }
         });
         const endPt = e => {
             if (drag && drag.id === e.pointerId && !drag.moved && ntbcCanPin()) {
@@ -6389,10 +6657,32 @@
             pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (drag && drag.id === e.pointerId) drag = null;
         };
         vp.addEventListener('pointerup', endPt); vp.addEventListener('pointercancel', endPt);
-        vp.addEventListener('wheel', e => { e.preventDefault(); const r = vp.getBoundingClientRect(); ntbcZoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+        vp.addEventListener('wheel', e => { if (ntbcVpLocked) return; e.preventDefault(); const r = vp.getBoundingClientRect(); ntbcZoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
         document.getElementById('ntbcZoomIn')?.addEventListener('click', () => ntbcZoomAt(1.3, vp.clientWidth / 2, vp.clientHeight / 2));
         document.getElementById('ntbcZoomOut')?.addEventListener('click', () => ntbcZoomAt(1 / 1.3, vp.clientWidth / 2, vp.clientHeight / 2));
         document.getElementById('ntbcZoomFit')?.addEventListener('click', ntbcFitView);
+        const ntbcRotateCurrentPlan = () => {
+            const cur = ntbcGetCurrentDrawing();
+            if (!cur) return;
+            const nextDeg = planSetRotation(cur.id, planGetRotation(cur.id) + 90);
+            ntbcView.key = '';
+            ntbcRenderPlan();
+            if (typeof dfRenderPlan === 'function') { dfView.key = ''; dfRenderPlan(); }
+            const btn = document.getElementById('ntbcRotateBtn');
+            if (btn) btn.title = `Xoay mặt bằng 90° (hiện tại: ${nextDeg}°)`;
+        };
+        document.getElementById('ntbcRotateBtn')?.addEventListener('click', ntbcRotateCurrentPlan);
+        document.getElementById('ntbcZoomRotate')?.addEventListener('click', ntbcRotateCurrentPlan);
+        document.getElementById('ntbcLockVpBtn')?.addEventListener('click', e => {
+            ntbcVpLocked = !ntbcVpLocked;
+            const btn = e.currentTarget;
+            btn.classList.toggle('locked', ntbcVpLocked);
+            btn.setAttribute('aria-pressed', String(ntbcVpLocked));
+            btn.textContent = ntbcVpLocked ? '🔒' : '🔓';
+            btn.title = ntbcVpLocked ? 'Đã khoá viewport (bấm để mở khoá)' : 'Khoá / mở khoá kéo & zoom mặt bằng';
+            vp.classList.toggle('vp-locked', ntbcVpLocked);
+        });
+        bindDpadControls('ntbcDpad', (dx, dy) => { ntbcView.tx += dx; ntbcView.ty += dy; ntbcDrawView(); });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') { ntbcCloseWheel(); ntbcCloseEditModal(); if (ntbcIsFullscreen) ntbcToggleFullscreen(false); } });
         ntbcRenderAll();
     }
@@ -6435,11 +6725,12 @@
         const findSpokenContractor = t => { const aliases = [['BẢN VIỆT', ['ban viet']], ['VIỆT ANH', ['viet anh']], ['NHẬT KHOA', ['nhat khoa']], ['THÁI LONG', ['thai long']], ['CAO TRUNG NGHĨA', ['cao trung nghia', 'trung nghia']], ['HƯNG GIA TUỆ', ['hung gia tue', 'gia tue']], ['RIC', ['ric', 'ricons']]]; for (const [name, keys] of aliases) { if (keys.some(k => t.includes(k))) return name; } return ''; };
         const selectOptionByText = (selId, value) => { const sel = document.getElementById(selId); if (!sel || sel.disabled) return false; if ([...sel.options].some(o => o.value === value)) { sel.value = value; sel.dispatchEvent(new Event('change')); return true; } return false; };
 
-        const executeVoiceCommand = rawText => {
+        const executeVoiceCommand = (rawText, opts) => {
+            const isInterim = !!(opts && opts.interim);
             const t = norm(rawText), actions = [], tab = getActiveTab();
-            if (/^(?:dung|tat|ngung)\s*(?:nghe|mic|giong noi)?$/.test(t) || /\bdung nghe\b|\btat mic\b/.test(t)) { stopVoice('Đã dừng theo lệnh'); return; }
-            if (/\bdang nhap\b/.test(t)) { if (tab === 'nhathaubaocao') { const btn = document.getElementById('ntbcLoginBtn'); if (btn && !btn.hidden) btn.click(); else document.getElementById('ntbcUserIdInput')?.focus(); } else { switchMainTab('defect'); document.getElementById('dfUserIdInput')?.focus(); } showToast(`🗣️ "${rawText}"`, 'Đã mở/bấm đăng nhập', 'ok', 2800); return; }
-            if (/\bdang xuat\b/.test(t)) { dfLogout(); if (typeof ntbcSyncAuthUI === 'function') ntbcSyncAuthUI(); showToast(`🗣️ "${rawText}"`, 'Đã đăng xuất', 'ok', 2600); return; }
+            if (/^(?:dung|tat|ngung)\s*(?:nghe|mic|giong noi)?$/.test(t) || /\bdung nghe\b|\btat mic\b/.test(t)) { stopVoice('Đã dừng theo lệnh'); return true; }
+            if (/\bdang nhap\b/.test(t)) { if (tab === 'nhathaubaocao') { const btn = document.getElementById('ntbcLoginBtn'); if (btn && !btn.hidden) btn.click(); else document.getElementById('ntbcUserIdInput')?.focus(); } else { switchMainTab('defect'); document.getElementById('dfUserIdInput')?.focus(); } showToast(`🗣️ "${rawText}"`, 'Đã mở/bấm đăng nhập', 'ok', 2800); return true; }
+            if (/\bdang xuat\b/.test(t)) { dfLogout(); if (typeof ntbcSyncAuthUI === 'function') ntbcSyncAuthUI(); showToast(`🗣️ "${rawText}"`, 'Đã đăng xuất', 'ok', 2600); return true; }
 
             let targetTab = tab;
             if (/\bnha thau\b/.test(t) && (/\bmo\b|\btab\b|\bbao cao\b|\bxem\b|\bchuyen\b/.test(t) || t === 'nha thau')) { targetTab = 'nhathaubaocao'; switchMainTab('nhathaubaocao'); actions.push('Mở tab Nhà Thầu Báo Cáo'); }
@@ -6503,21 +6794,57 @@
             if (/\bphong to\b/.test(t)) { if (targetTab === 'nhathaubaocao') document.getElementById('ntbcZoomIn')?.click(); else if (targetTab === 'defect') document.getElementById('dfZoomIn')?.click(); actions.push('Phóng to'); }
             else if (/\bthu nho\b/.test(t) && !/\bthoat full\b/.test(t)) { if (targetTab === 'nhathaubaocao') document.getElementById('ntbcZoomOut')?.click(); else if (targetTab === 'defect') document.getElementById('dfZoomOut')?.click(); actions.push('Thu nhỏ'); }
             else if (/\bvua man\b/.test(t)) { if (targetTab === 'nhathaubaocao') ntbcFitView(); else if (targetTab === 'defect') dfFitView(); actions.push('Vừa màn hình'); }
+            if (isInterim && !actions.length) return false;
             showToast(`🗣️ "${rawText}"`, actions.length ? `✅ ${actions.join(' · ')}` : 'Không nhận diện được lệnh. Thử: mở nhà thầu, tháp A, tầng 12, hôm nay, dừng nghe.', actions.length ? 'ok' : 'listen', 0);
+            return actions.length > 0;
         };
 
         const createRecognition = () => {
             if (!SpeechRec) return null;
             const rec = new SpeechRec(); rec.lang = 'vi-VN'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
             rec.onstart = () => { isListening = true; toggleBtn.classList.add('listening'); toggleBtn.textContent = '🔴 Đang nghe'; showToast('Đang lắng nghe (vi-VN)...', 'Ví dụ: mở tab nhà thầu, tháp A, tầng 12, hôm nay, dừng nghe', 'listen'); };
+            // Giảm độ trễ: chạy lệnh ngay trên kết quả tạm khi câu nói ổn định ~350ms,
+            // không chờ trình duyệt chốt kết quả cuối (thường trễ 1-2 giây).
+            const INTERIM_STABLE_MS = 350;
+            const execByIndex = new Map();   // index kết quả -> chuỗi đã chạy (đã chuẩn hoá)
+            let interimTimer = null;
+            const runFinalOrRemainder = (idx, txt) => {
+                const done = execByIndex.get(idx);
+                execByIndex.delete(idx);
+                if (!done) { executeVoiceCommand(txt); return; }
+                const nt = norm(txt);
+                if (nt === done || done.startsWith(nt)) return;       // đã chạy đủ rồi
+                if (nt.startsWith(done)) {                            // nói thêm phần sau: chỉ chạy phần mới
+                    const rest = nt.slice(done.length).trim();
+                    if (rest) executeVoiceCommand(rest);
+                    return;
+                }
+                executeVoiceCommand(txt);
+            };
             rec.onresult = event => {
-                let interim = '';
+                let interim = '', lastInterimIdx = -1, lastInterimTxt = '';
                 for (let i = event.resultIndex; i < event.results.length; i++) {
                     const txt = event.results[i][0]?.transcript?.trim() || '';
-                    if (event.results[i].isFinal) { if (txt) executeVoiceCommand(txt); }
-                    else interim += txt + ' ';
+                    if (event.results[i].isFinal) {
+                        clearTimeout(interimTimer);
+                        if (txt) runFinalOrRemainder(i, txt);
+                    } else {
+                        interim += txt + ' ';
+                        lastInterimIdx = i; lastInterimTxt = txt;
+                    }
                 }
-                if (interim.trim()) showToast(`🎙️ ${interim.trim()}`, 'Đang xử lý...', 'listen');
+                if (interim.trim()) showToast(`🎙️ ${interim.trim()}`, 'Đang nhận lệnh...', 'listen');
+                if (lastInterimIdx >= 0 && lastInterimTxt) {
+                    clearTimeout(interimTimer);
+                    const idx = lastInterimIdx, snap = lastInterimTxt;
+                    interimTimer = setTimeout(() => {
+                        const nt = norm(snap), done = execByIndex.get(idx) || '';
+                        if (!nt || nt === done) return;
+                        const piece = done && nt.startsWith(done) ? nt.slice(done.length).trim() : snap;
+                        if (!piece) return;
+                        if (executeVoiceCommand(piece, { interim: true })) execByIndex.set(idx, nt);
+                    }, INTERIM_STABLE_MS);
+                }
             };
             rec.onerror = event => {
                 const err = event.error;
@@ -6526,7 +6853,7 @@
             };
             rec.onend = () => {
                 isListening = false;
-                if (wantListening) { setTimeout(() => { if (!wantListening) return; try { rec.start(); } catch (e) {} }, 250); }
+                if (wantListening) { execByIndex.clear(); clearTimeout(interimTimer); setTimeout(() => { if (!wantListening) return; try { rec.start(); } catch (e) {} }, 30); }
                 else { toggleBtn.classList.remove('listening'); toggleBtn.textContent = '🎤 Nói'; }
             };
             return rec;
