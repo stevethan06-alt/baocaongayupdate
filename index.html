@@ -6687,7 +6687,7 @@
         ntbcRenderAll();
     }
 
-    /* ================= MODULE ĐIỀU KHIỂN GIỌNG NÓI TIẾNG VIỆT (vi-VN) ================= */
+    /* ================= MODULE ĐIỀU KHIỂN GIỌNG NÓI TIẾNG VIỆT (vi-VN) — BẢN TỐI ƯU TOÀN DIỆN ================= */
     function initVoiceControl() {
         const toggleBtn = document.getElementById('vcToggleBtn');
         const toast = document.getElementById('vcToast');
@@ -6698,8 +6698,16 @@
 
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         let recognition = null, isListening = false, wantListening = false, hideTimer = null;
+        let networkRetryCount = 0;
+        const MAX_NETWORK_RETRY = 3;
 
-        const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+        const norm = s => String(s || '')
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .replace(/\s+/g, ' ').trim();
+
         const getActiveTab = () => {
             if (document.getElementById('viewNhaThauBaoCao')?.classList.contains('active')) return 'nhathaubaocao';
             if (document.getElementById('viewDefect')?.classList.contains('active')) return 'defect';
@@ -6709,119 +6717,425 @@
             if (document.getElementById('viewDanhGiaCHT')?.classList.contains('active')) return 'danhgia_cht';
             return 'nhanluc';
         };
+
+        const isVisible = el => !!(el && (el.offsetParent !== null || el.getClientRects().length > 0) && !el.hidden && !el.disabled);
+
         const showToast = (heard, action, mode = 'listen', autoHideMs = 0) => {
-            clearTimeout(hideTimer); toast.hidden = false;
-            toast.classList.toggle('is-listening', mode === 'listen'); toast.classList.toggle('vc-ok', mode === 'ok'); toast.classList.toggle('vc-error', mode === 'error');
-            heardEl.textContent = heard; actionEl.textContent = action;
+            clearTimeout(hideTimer);
+            toast.hidden = false;
+            toast.classList.toggle('is-listening', mode === 'listen');
+            toast.classList.toggle('vc-ok', mode === 'ok');
+            toast.classList.toggle('vc-error', mode === 'error');
+            heardEl.textContent = heard;
+            actionEl.textContent = action;
             if (autoHideMs > 0) hideTimer = setTimeout(() => { if (!wantListening) toast.hidden = true; }, autoHideMs);
         };
+
         const stopVoice = (msg = 'Đã dừng lắng nghe') => {
-            wantListening = false; isListening = false; toggleBtn.classList.remove('listening'); toggleBtn.textContent = '🎤 Nói';
+            wantListening = false;
+            isListening = false;
+            networkRetryCount = 0;
+            toggleBtn.classList.remove('listening');
+            toggleBtn.textContent = '🎤 Nói';
             try { if (recognition) recognition.stop(); } catch (e) {}
             showToast('🛑 ' + msg, 'Bấm "🎤 Nói" để bật lại', 'ok', 2200);
         };
-        const parseSpokenFloor = t => { const m = t.match(/\btang\s*(\d{1,2})\b/); return m ? `Tầng ${Number(m[1])}` : ''; };
-        const parseSpokenTower = t => { if (/\b(?:thap\s*)?b\s*1\b/.test(t)) return 'Tháp B1'; if (/\b(?:thap\s*)?b\s*2\b/.test(t)) return 'Tháp B2'; if (/\bthap\s*a\b/.test(t) || /\btower\s*a\b/.test(t)) return 'Tháp A'; if (/\bkhoi\s*de\b/.test(t)) return 'Khối Đế'; return ''; };
-        const findSpokenContractor = t => { const aliases = [['BẢN VIỆT', ['ban viet']], ['VIỆT ANH', ['viet anh']], ['NHẬT KHOA', ['nhat khoa']], ['THÁI LONG', ['thai long']], ['CAO TRUNG NGHĨA', ['cao trung nghia', 'trung nghia']], ['HƯNG GIA TUỆ', ['hung gia tue', 'gia tue']], ['RIC', ['ric', 'ricons']]]; for (const [name, keys] of aliases) { if (keys.some(k => t.includes(k))) return name; } return ''; };
-        const selectOptionByText = (selId, value) => { const sel = document.getElementById(selId); if (!sel || sel.disabled) return false; if ([...sel.options].some(o => o.value === value)) { sel.value = value; sel.dispatchEvent(new Event('change')); return true; } return false; };
+
+        // Chuyển số đọc bằng chữ tiếng Việt (1..39) sang số nguyên
+        const parseVietnameseNumber = str => {
+            if (/^\d+$/.test(str)) return Number(str);
+            const digits = { khong: 0, mot: 1, mo: 1, nhat: 1, hai: 2, ba: 3, bon: 4, tu: 4, nam: 5, lam: 5, sau: 6, bay: 7, tam: 8, chin: 9 };
+            const words = str.split(/\s+/).filter(Boolean);
+            if (!words.length) return NaN;
+            if (words.length === 1) {
+                if (words[0] === 'muoi') return 10;
+                return digits[words[0]] !== undefined ? digits[words[0]] : NaN;
+            }
+            if (words[0] === 'muoi') {
+                const u = digits[words[1]];
+                return u !== undefined ? 10 + u : 10;
+            }
+            const tens = digits[words[0]];
+            if (tens !== undefined && words[1] === 'muoi') {
+                const u = words[2] ? digits[words[2]] : 0;
+                return tens * 10 + (u !== undefined ? u : 0);
+            }
+            return NaN;
+        };
+
+        const parseSpokenFloor = t => {
+            const mNum = t.match(/\b(?:tang|lau|floor)\s*(\d{1,2})\b/);
+            if (mNum) return `Tầng ${Number(mNum[1])}`;
+            const mWord = t.match(/\b(?:tang|lau)\s+((?:mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi)(?:\s+(?:muoi|mot|lam|hai|ba|bon|tu|nam|sau|bay|tam|chin)){0,2})\b/);
+            if (mWord) {
+                const n = parseVietnameseNumber(mWord[1]);
+                if (!Number.isNaN(n) && n >= 1 && n <= 40) return `Tầng ${n}`;
+            }
+            return '';
+        };
+
+        const parseSpokenTower = t => {
+            if (/\b(?:thap|tap|tower)?\s*(?:b|bi|p)\s*(?:1|mot)\b/.test(t)) return 'Tháp B1';
+            if (/\b(?:thap|tap|tower)?\s*(?:b|bi|p)\s*(?:2|hai)\b/.test(t)) return 'Tháp B2';
+            if (/\b(?:thap|tap|tower)\s*(?:a|á)\b/.test(t)) return 'Tháp A';
+            if (/\bkhoi\s*(?:de|dê|đế)\b|\bkhôi\s*de\b/.test(t)) return 'Khối Đế';
+            if (/\b(?:tat ca|het)\s*(?:cac\s*)?thap\b|\bmoi thap\b/.test(t)) return 'ALL';
+            return '';
+        };
+
+        const findSpokenContractor = t => {
+            const aliases = [
+                ['BẢN VIỆT', ['ban viet', 'ban viec']],
+                ['VIỆT ANH', ['viet anh', 'viec anh']],
+                ['NHẬT KHOA', ['nhat khoa', 'nhat hoa']],
+                ['THÁI LONG', ['thai long']],
+                ['CAO TRUNG NGHĨA', ['cao trung nghia', 'trung nghia']],
+                ['HƯNG GIA TUỆ', ['hung gia tue', 'gia tue', 'hung gia']],
+                ['RIC', ['ricons', 'ri con', 'ricon', 'ric']]
+            ];
+            for (const [name, keys] of aliases) {
+                if (keys.some(k => new RegExp(`\\b${k}\\b`).test(t))) return name;
+            }
+            return '';
+        };
+
+        const selectOptionByText = (selId, value) => {
+            const sel = document.getElementById(selId);
+            if (!sel || sel.disabled) return false;
+            const nv = norm(value);
+            const exact = [...sel.options].find(o => o.value === value || norm(o.value) === nv || norm(o.textContent) === nv);
+            const fuzzy = exact || [...sel.options].find(o => norm(o.textContent).includes(nv) || norm(o.value).includes(nv));
+            if (fuzzy) {
+                sel.value = fuzzy.value;
+                sel.dispatchEvent(new Event('change'));
+                return true;
+            }
+            return false;
+        };
+
+        const formatYMD = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+        const clickIfExists = (id, label, actions) => {
+            const el = document.getElementById(id);
+            if (el && !el.disabled) {
+                el.click();
+                if (label) actions.push(label);
+                return true;
+            }
+            return false;
+        };
 
         const executeVoiceCommand = (rawText, opts) => {
             const isInterim = !!(opts && opts.interim);
-            const t = norm(rawText), actions = [], tab = getActiveTab();
-            if (/^(?:dung|tat|ngung)\s*(?:nghe|mic|giong noi)?$/.test(t) || /\bdung nghe\b|\btat mic\b/.test(t)) { stopVoice('Đã dừng theo lệnh'); return true; }
-            if (/\bdang nhap\b/.test(t)) { if (tab === 'nhathaubaocao') { const btn = document.getElementById('ntbcLoginBtn'); if (btn && !btn.hidden) btn.click(); else document.getElementById('ntbcUserIdInput')?.focus(); } else { switchMainTab('defect'); document.getElementById('dfUserIdInput')?.focus(); } showToast(`🗣️ "${rawText}"`, 'Đã mở/bấm đăng nhập', 'ok', 2800); return true; }
-            if (/\bdang xuat\b/.test(t)) { dfLogout(); if (typeof ntbcSyncAuthUI === 'function') ntbcSyncAuthUI(); showToast(`🗣️ "${rawText}"`, 'Đã đăng xuất', 'ok', 2600); return true; }
+            const t = norm(rawText), actions = [];
+            let tab = getActiveTab();
+            if (!t) return false;
 
+            // 1. Điều khiển phiên nghe
+            if (/^(?:dung|tat|ngung|thoi|bye)\s*(?:nghe|mic|giong noi|thu am)?$/.test(t) || /\bdung nghe\b|\btat mic\b|\bngung nghe\b/.test(t)) {
+                stopVoice('Đã dừng theo lệnh');
+                return true;
+            }
+
+            // 2. Đóng modal / lightbox / popup đang mở
+            if (/\bdong\s*(?:cua so|hop thoai|bang|modal|anh|lightbox|camera|pop\s*up)\b/.test(t)) {
+                const closeIds = ['dfLbClose', 'dfCamCloseBtn', 'dfCpCloseBtn', 'dfClosePlanUploadModal', 'dfCloseModal', 'ntbcEditClose', 'ntbcWheelClose'];
+                for (const cid of closeIds) {
+                    const el = document.getElementById(cid);
+                    if (isVisible(el)) { el.click(); actions.push('Đã đóng cửa sổ'); break; }
+                }
+                if (actions.length) { showToast(`🗣️ "${rawText}"`, `✅ ${actions.join(' · ')}`, 'ok', 0); return true; }
+            }
+
+            // 3. Tài khoản (Đăng nhập / Đăng xuất)
+            if (/\bdang nhap\b|\blog\s*in\b/.test(t)) {
+                if (tab === 'nhathaubaocao') {
+                    const btn = document.getElementById('ntbcLoginBtn');
+                    if (btn && !btn.hidden) btn.click(); else document.getElementById('ntbcUserIdInput')?.focus();
+                } else {
+                    switchMainTab('defect');
+                    const btn = document.getElementById('dfVerifyBtn');
+                    const inp = document.getElementById('dfUserIdInput');
+                    if (inp && inp.value.trim() && btn && !btn.hidden) btn.click();
+                    else inp?.focus();
+                }
+                showToast(`🗣️ "${rawText}"`, '✅ Đã mở / thực hiện đăng nhập', 'ok', 2800);
+                return true;
+            }
+            if (/\bdang xuat\b|\blog\s*out\b/.test(t)) {
+                if (typeof dfLogout === 'function') dfLogout();
+                if (typeof ntbcSyncAuthUI === 'function') ntbcSyncAuthUI();
+                showToast(`🗣️ "${rawText}"`, '✅ Đã đăng xuất', 'ok', 2600);
+                return true;
+            }
+
+            // 4. Giao diện (Sáng / Tối / Cỡ chữ)
+            if (/\bche do toi\b|\bnen toi\b|\bdark mode\b|\bbat toi\b/.test(t)) {
+                if (!document.body.classList.contains('dark-mode') && !document.documentElement.classList.contains('dark-mode')) clickIfExists('themeToggle', 'Chế độ tối', actions);
+            } else if (/\bche do sang\b|\bnen sang\b|\blight mode\b|\bbat sang\b/.test(t)) {
+                if (document.body.classList.contains('dark-mode') || document.documentElement.classList.contains('dark-mode')) clickIfExists('themeToggle', 'Chế độ sáng', actions);
+            } else if (/\bdoi nen\b|\bdoi giao dien\b/.test(t)) {
+                clickIfExists('themeToggle', 'Đổi giao diện Sáng/Tối', actions);
+            }
+            if (/\btang\s*(?:co\s*)?chu\b|\bchu to\b/.test(t)) clickIfExists('fontSizeUp', 'Tăng cỡ chữ', actions);
+            else if (/\bgiam\s*(?:co\s*)?chu\b|\bchu nho\b/.test(t)) clickIfExists('fontSizeDown', 'Giảm cỡ chữ', actions);
+            else if (/\bdat lai\s*(?:co\s*)?chu\b|\bchu mac dinh\b/.test(t)) clickIfExists('fontReset', 'Đặt lại cỡ chữ', actions);
+
+            // 5. Chuyển tab & điều hướng chính
             let targetTab = tab;
-            if (/\bnha thau\b/.test(t) && (/\bmo\b|\btab\b|\bbao cao\b|\bxem\b|\bchuyen\b/.test(t) || t === 'nha thau')) { targetTab = 'nhathaubaocao'; switchMainTab('nhathaubaocao'); actions.push('Mở tab Nhà Thầu Báo Cáo'); }
-            else if (/\bdefect\b|\bghim loi\b/.test(t)) { targetTab = 'defect'; switchMainTab('defect'); actions.push('Mở tab Defect'); }
-            else if (/\bnhan luc\b/.test(t)) { targetTab = 'nhanluc'; switchMainTab('nhanluc'); actions.push('Mở tab Nhân Lực'); }
-            else if (/\bbao cao\b/.test(t) && !/\bnha thau\b/.test(t)) { targetTab = 'baocao'; switchMainTab('baocao'); actions.push('Mở tab Báo Cáo'); }
-            else if (/\bdashboard\b|\btong quan\b/.test(t)) { targetTab = 'dashboard'; switchMainTab('dashboard'); actions.push('Mở Dashboard'); }
-            else if (/\bgiao nha\b|\btien do\b/.test(t)) { targetTab = 'handover'; switchMainTab('handover'); actions.push('Mở Tiến Độ Giao Nhà'); }
-            else if (/\bdanh gia\b|\bcht\b|\bchi huy truong\b/.test(t)) { targetTab = 'danhgia_cht'; switchMainTab('danhgia_cht'); actions.push('Mở Đánh Giá CHT'); }
+            if (/\bnha thau\b/.test(t) && (/\bmo\b|\btab\b|\bbao cao\b|\bxem\b|\bchuyen\b|\bvao\b/.test(t) || t === 'nha thau')) {
+                targetTab = 'nhathaubaocao'; switchMainTab('nhathaubaocao'); actions.push('Mở tab Nhà Thầu Báo Cáo');
+            } else if (/\bdefect\b|\bdi phec\b|\bde fec\b|\bghim loi\b|\bloi mat bang\b/.test(t)) {
+                targetTab = 'defect'; switchMainTab('defect'); actions.push('Mở tab Ghim Lỗi (Defect)');
+            } else if (/\bnhan luc\b|\bquan ly nhan\b/.test(t)) {
+                targetTab = 'nhanluc'; switchMainTab('nhanluc'); actions.push('Mở tab Nhân Lực');
+            } else if (/\bbao cao\b/.test(t) && !/\bnha thau\b/.test(t)) {
+                targetTab = 'baocao'; switchMainTab('baocao'); actions.push('Mở tab Báo Cáo Cuối Ngày');
+            } else if (/\bdashboard\b|\btong quan\b|\bthong ke\b/.test(t)) {
+                targetTab = 'dashboard'; switchMainTab('dashboard'); actions.push('Mở Dashboard Tổng Quan');
+            } else if (/\bgiao nha\b|\btien do\b|\bban giao\b/.test(t)) {
+                targetTab = 'handover'; switchMainTab('handover'); actions.push('Mở Tiến Độ Giao Nhà');
+            } else if (/\bdanh gia\b|\bcht\b|\bchi huy truong\b/.test(t)) {
+                targetTab = 'danhgia_cht'; switchMainTab('danhgia_cht'); actions.push('Mở Đánh Giá CHT');
+            }
 
+            // 6. Lọc Tháp / Khu vực
             const spokenTower = parseSpokenTower(t);
             if (spokenTower) {
-                if (targetTab === 'nhathaubaocao') { if (selectOptionByText('ntbcTowerSelect', spokenTower)) actions.push(spokenTower); }
-                else if (targetTab === 'defect') { if (selectOptionByText('dfTowerSelect', spokenTower)) actions.push(spokenTower); }
-                else if (targetTab === 'nhanluc') { selectTower(spokenTower, 'nhanluc'); actions.push(spokenTower); }
-                else if (targetTab === 'handover') { filterHandoverByTower(spokenTower); actions.push(spokenTower); }
+                if (spokenTower === 'ALL') {
+                    if (targetTab === 'handover' && typeof filterHandoverByTower === 'function') { filterHandoverByTower('ALL'); actions.push('Tất cả tháp'); }
+                    else if (targetTab === 'defect') { if (selectOptionByText('dfTowerSelect', '')) actions.push('Tất cả tháp'); }
+                } else {
+                    if (targetTab === 'nhathaubaocao') { if (selectOptionByText('ntbcTowerSelect', spokenTower)) actions.push(spokenTower); }
+                    else if (targetTab === 'defect') { if (selectOptionByText('dfTowerSelect', spokenTower)) actions.push(spokenTower); }
+                    else if (targetTab === 'nhanluc') { selectTower(spokenTower, 'nhanluc'); actions.push(spokenTower); }
+                    else if (targetTab === 'handover' && typeof filterHandoverByTower === 'function') { filterHandoverByTower(spokenTower); actions.push(spokenTower); }
+                }
             }
+
+            // 7. Lọc Tầng (hỗ trợ cả số & chữ)
             const spokenFloor = parseSpokenFloor(t);
             if (spokenFloor) {
                 if (targetTab === 'nhathaubaocao') { if (selectOptionByText('ntbcFloorSelect', spokenFloor)) actions.push(spokenFloor); }
                 else if (targetTab === 'defect') { if (selectOptionByText('dfFloorSelect', spokenFloor)) actions.push(spokenFloor); }
                 else if (targetTab === 'nhanluc') { if (selectOptionByText('nlSelectTang', spokenFloor)) actions.push(spokenFloor); }
             }
-            const spokenContractor = findSpokenContractor(t);
-            if (spokenContractor) {
-                if (targetTab === 'nhathaubaocao') { if (selectOptionByText('ntbcContractorSelect', spokenContractor)) actions.push(`NT ${spokenContractor}`); }
-                else if (targetTab === 'defect') { if (selectOptionByText('dfFilterContractor', spokenContractor)) actions.push(`Lọc NT ${spokenContractor}`); }
-                else if (targetTab === 'baocao') { filterReportByContractor(spokenContractor); actions.push(`Lọc NT ${spokenContractor}`); }
-            }
-            if (targetTab === 'nhathaubaocao') {
-                if (/\bh[oô]m nay\b|\bhom nay\b/.test(t)) { document.getElementById('ntbcTodayBtn')?.click(); actions.push('Lọc Hôm nay'); }
-                else if (/\btat ca ngay\b|\btat ca cac ngay\b/.test(t)) { document.getElementById('ntbcAllDatesBtn')?.click(); actions.push('Tất cả các ngày'); }
-                if (/\btheo thoi gian\b|\bdong thoi gian\b|\btimeline\b/.test(t)) { document.getElementById('ntbcViewTimelineBtn')?.click(); actions.push('Xem theo thời gian'); }
-                else if (/\bdang bang\b|\bbang\b/.test(t)) { document.getElementById('ntbcViewTableBtn')?.click(); actions.push('Xem dạng bảng'); }
-                if (/\bbo loc\b|\bxoa loc\b/.test(t)) { document.getElementById('ntbcFilterClearBtn')?.click(); actions.push('Bỏ lọc'); }
-                if (/\bdong bo\b/.test(t)) { ntbcSyncFromSheet(false); actions.push('Đồng bộ dữ liệu'); }
-                if (/\bfull man\b|\btoan man hinh\b/.test(t)) { ntbcToggleFullscreen(true); actions.push('Mở Full màn'); }
-                else if (/\bthu nho\b|\bthoat full\b/.test(t)) { ntbcToggleFullscreen(false); actions.push('Thu nhỏ màn hình'); }
-                if (/\bbanh xe\b|\bghim cong tac\b/.test(t)) { document.getElementById('ntbcModeWheelBtn')?.click(); actions.push('Bật Ghim bánh xe'); }
-                else if (/\bche do xem\b|\bchi xem\b/.test(t)) { document.getElementById('ntbcModePanBtn')?.click(); actions.push('Chế độ Xem'); }
-            } else if (targetTab === 'defect') {
-                if (/\bdong bo\b/.test(t)) { dfSyncFromSheet(false); actions.push('Đồng bộ Defect'); }
-                if (/\bfull man\b|\btoan man hinh\b/.test(t)) { dfToggleFullscreen(true); actions.push('Mở Full màn'); }
-                else if (/\bthu nho\b|\bthoat full\b/.test(t)) { dfToggleFullscreen(false); actions.push('Thu nhỏ màn hình'); }
-                if (/\bxuat pdf\b|\bin pdf\b/.test(t)) { dfPrintReport(); actions.push('In / Xuất PDF'); }
-                if (/\bghim diem\b/.test(t)) { dfSetTool('pin'); actions.push('Công cụ Ghim điểm'); }
-                else if (/\bghim tron\b/.test(t)) { dfSetTool('circle'); actions.push('Công cụ Ghim tròn'); }
-                else if (/\bche do xem\b/.test(t)) { dfSetTool('pan'); actions.push('Chế độ Xem'); }
-            }
-            if (targetTab === 'nhathaubaocao' && typeof ntbcGetTasksForContractor === 'function' && ntbcState.contractor) {
-                const tasks = ntbcGetTasksForContractor(ntbcState.contractor);
-                const mNum = t.match(/\b(?:cong tac|so)\s*(\d{1,2})\b/);
-                if (mNum) {
-                    const num = Number(mNum[1]), found = tasks.find(x => x.num === num);
-                    if (found && ntbcCanPin()) { ntbcState.activeTaskKey = found.label; ntbcRenderTaskPills(); ntbcUpdateModeButtons(); actions.push(`Chọn công tác #${num}: ${found.label}`); }
-                } else {
-                    const foundByName = tasks.find(x => norm(x.label).length >= 5 && t.includes(norm(x.label)));
-                    if (foundByName && ntbcCanPin()) { ntbcState.activeTaskKey = foundByName.label; ntbcRenderTaskPills(); ntbcUpdateModeButtons(); actions.push(`Chọn công tác: ${foundByName.label}`); }
+
+            // 8. Lọc Nhà thầu
+            if (/\btat ca nha thau\b|\bbo loc nha thau\b|\bmoi nha thau\b/.test(t)) {
+                if (targetTab === 'nhathaubaocao') {
+                    const s = document.getElementById('ntbcFilterContractor');
+                    if (s) { s.value = ''; s.dispatchEvent(new Event('change')); actions.push('Tất cả nhà thầu'); }
+                } else if (targetTab === 'defect') {
+                    const s = document.getElementById('dfFilterContractor');
+                    if (s) { s.value = ''; s.dispatchEvent(new Event('change')); actions.push('Tất cả nhà thầu'); }
+                } else if (targetTab === 'baocao' && typeof filterReportByContractor === 'function') {
+                    filterReportByContractor('ALL'); actions.push('Tất cả nhà thầu');
+                }
+            } else {
+                const spokenContractor = findSpokenContractor(t);
+                if (spokenContractor) {
+                    if (targetTab === 'nhathaubaocao') {
+                        if (selectOptionByText('ntbcContractorSelect', spokenContractor) || selectOptionByText('ntbcFilterContractor', spokenContractor)) {
+                            actions.push(`NT ${spokenContractor}`);
+                        }
+                    } else if (targetTab === 'defect') {
+                        if (selectOptionByText('dfFilterContractor', spokenContractor)) actions.push(`Lọc NT ${spokenContractor}`);
+                    } else if (targetTab === 'baocao' && typeof filterReportByContractor === 'function') {
+                        filterReportByContractor(spokenContractor); actions.push(`Lọc NT ${spokenContractor}`);
+                    } else if (targetTab === 'nhanluc') {
+                        if (selectOptionByText('nlSelectNhaThau', spokenContractor)) actions.push(`NT ${spokenContractor}`);
+                    }
                 }
             }
-            if (/\bphong to\b/.test(t)) { if (targetTab === 'nhathaubaocao') document.getElementById('ntbcZoomIn')?.click(); else if (targetTab === 'defect') document.getElementById('dfZoomIn')?.click(); actions.push('Phóng to'); }
-            else if (/\bthu nho\b/.test(t) && !/\bthoat full\b/.test(t)) { if (targetTab === 'nhathaubaocao') document.getElementById('ntbcZoomOut')?.click(); else if (targetTab === 'defect') document.getElementById('dfZoomOut')?.click(); actions.push('Thu nhỏ'); }
-            else if (/\bvua man\b/.test(t)) { if (targetTab === 'nhathaubaocao') ntbcFitView(); else if (targetTab === 'defect') dfFitView(); actions.push('Vừa màn hình'); }
+
+            // 9. Lọc Hạng mục (tab Nhân lực)
+            if (targetTab === 'nhanluc') {
+                const tradeMap = [
+                    ['Nhôm kính', /\bnhom kinh\b/],
+                    ['Lan can', /\blan can\b/],
+                    ['Vách kính', /\bvach kinh\b|\bphong tam\b/],
+                    ['Xây dựng', /\bxay dung\b/]
+                ];
+                for (const [label, rx] of tradeMap) {
+                    if (rx.test(t) && selectOptionByText('nlSelectHangMuc', label)) {
+                        actions.push(`Hạng mục ${label}`);
+                        break;
+                    }
+                }
+            }
+
+            // 10. Bộ lọc Trạng thái & Tìm kiếm (tab Defect)
+            if (targetTab === 'defect') {
+                if (/\b(?:da dong|hoan thanh|xong loi|da xu ly)\b/.test(t) && selectOptionByText('dfFilterStatus', 'closed')) {
+                    actions.push('Lọc: Đã đóng');
+                } else if (/\b(?:chua dong|chua xu ly|dang mo|con loi|loi mo)\b/.test(t) && selectOptionByText('dfFilterStatus', 'open')) {
+                    actions.push('Lọc: Chưa xử lý');
+                } else if (/\b(?:tat ca trang thai|moi trang thai|het loi)\b/.test(t)) {
+                    const s = document.getElementById('dfFilterStatus');
+                    if (s) { s.value = ''; s.dispatchEvent(new Event('change')); actions.push('Tất cả trạng thái'); }
+                }
+                const mSearch = t.match(/\btim\s+(?:kiem\s+)?(.+)$/);
+                if (mSearch && !isInterim) {
+                    const inp = document.getElementById('dfFilterSearch');
+                    if (inp) {
+                        inp.value = mSearch[1].trim();
+                        inp.dispatchEvent(new Event('input'));
+                        actions.push(`Tìm "${mSearch[1].trim()}"`);
+                    }
+                }
+            }
+
+            // 11. Các thao tác chuyên biệt theo từng tab
+            if (targetTab === 'nhathaubaocao') {
+                if (/\bhom nay\b/.test(t)) clickIfExists('ntbcTodayBtn', 'Lọc Hôm nay', actions);
+                else if (/\bhom qua\b/.test(t)) {
+                    const d = new Date(); d.setDate(d.getDate() - 1);
+                    const inp = document.getElementById('ntbcDateInput');
+                    if (inp) { inp.value = formatYMD(d); inp.dispatchEvent(new Event('change')); actions.push('Lọc Hôm qua'); }
+                } else if (/\btat ca\s*(?:cac\s*)?ngay\b|\bxem tat ca\b/.test(t)) {
+                    clickIfExists('ntbcAllDatesBtn', 'Tất cả các ngày', actions);
+                }
+
+                if (/\btheo thoi gian\b|\bdong thoi gian\b|\btimeline\b|\blich su\b/.test(t)) clickIfExists('ntbcViewTimelineBtn', 'Xem theo thời gian', actions);
+                else if (/\bdang bang\b|\bxem bang\b|\bbang\b/.test(t)) clickIfExists('ntbcViewTableBtn', 'Xem dạng bảng', actions);
+
+                if (/\bbo loc\b|\bxoa loc\b|\bdat lai loc\b/.test(t)) clickIfExists('ntbcFilterClearBtn', 'Bỏ lọc', actions);
+                if (/\bdong bo\b|\blam moi\b|\btai lai\b|\bcap nhat du lieu\b/.test(t)) {
+                    if (typeof ntbcSyncFromSheet === 'function') { ntbcSyncFromSheet(false); actions.push('Đồng bộ dữ liệu'); }
+                }
+
+                if (/\bfull man\b|\btoan man hinh\b|\bmo rong\b/.test(t) && typeof ntbcToggleFullscreen === 'function') { ntbcToggleFullscreen(true); actions.push('Mở Full màn'); }
+                else if (/\bthoat full\b|\bdong full\b|\bthoat toan man\b/.test(t) && typeof ntbcToggleFullscreen === 'function') { ntbcToggleFullscreen(false); actions.push('Thoát Full màn'); }
+
+                if (/\bbanh xe\b|\bghim cong tac\b|\bche do ghim\b|\bghim moi\b/.test(t)) clickIfExists('ntbcModeWheelBtn', 'Bật Ghim bánh xe', actions);
+                else if (/\bche do xem\b|\bchi xem\b|\bkeo mat bang\b/.test(t)) clickIfExists('ntbcModePanBtn', 'Chế độ Xem/Kéo', actions);
+
+                if (/\bxoay\b|\bquay mat bang\b/.test(t)) clickIfExists('ntbcRotateBtn', 'Xoay mặt bằng', actions);
+                if (/\bkhoa mat bang\b|\bkhoa khung\b|\bmo khoa\b/.test(t)) clickIfExists('ntbcLockVpBtn', 'Đổi khoá mặt bằng', actions);
+                if (/\b(?:chup anh|mo camera|camera)\b/.test(t)) clickIfExists('ntbcCamBtn', 'Mở Camera', actions);
+
+                // Lưu / Sửa / Xóa trong modal NTBC
+                if (/\bluu\b|\bcap nhat\b/.test(t) && isVisible(document.getElementById('ntbcEditSaveBtn'))) clickIfExists('ntbcEditSaveBtn', 'Lưu báo cáo', actions);
+                if (/\bxoa het ghim\b|\bxoa tat ca ghim\b/.test(t)) clickIfExists('ntbcClearPinsBtn', 'Xoá tất cả ghim', actions);
+                else if (/\bxoa da chon\b|\bxoa nhieu\b/.test(t)) clickIfExists('ntbcBulkDeleteBtn', 'Xoá ghim đã chọn', actions);
+                else if (/\bxoa\b/.test(t) && isVisible(document.getElementById('ntbcEditDeleteBtn'))) clickIfExists('ntbcEditDeleteBtn', 'Xoá báo cáo', actions);
+
+                // Chọn công tác theo số hoặc tên gần đúng
+                if (typeof ntbcGetTasksForContractor === 'function' && typeof ntbcState !== 'undefined' && ntbcState.contractor) {
+                    const tasks = ntbcGetTasksForContractor(ntbcState.contractor);
+                    const mNum = t.match(/\b(?:cong tac|so|muc)\s*(\d{1,2})\b/);
+                    if (mNum) {
+                        const num = Number(mNum[1]), found = tasks.find(x => x.num === num);
+                        if (found && typeof ntbcCanPin === 'function' && ntbcCanPin()) {
+                            ntbcState.activeTaskKey = found.label;
+                            ntbcRenderTaskPills();
+                            ntbcUpdateModeButtons();
+                            actions.push(`Công tác #${num}: ${found.label}`);
+                        }
+                    } else {
+                        const foundByName = tasks.find(x => norm(x.label).length >= 5 && t.includes(norm(x.label)));
+                        if (foundByName && typeof ntbcCanPin === 'function' && ntbcCanPin()) {
+                            ntbcState.activeTaskKey = foundByName.label;
+                            ntbcRenderTaskPills();
+                            ntbcUpdateModeButtons();
+                            actions.push(`Công tác: ${foundByName.label}`);
+                        }
+                    }
+                }
+            } else if (targetTab === 'defect') {
+                if (/\bdong bo\b|\blam moi\b|\btai lai\b|\bcap nhat du lieu\b/.test(t)) {
+                    if (typeof dfSyncFromSheet === 'function') { dfSyncFromSheet(false); actions.push('Đồng bộ Defect'); }
+                }
+                if (/\bfull man\b|\btoan man hinh\b|\bmo rong\b/.test(t) && typeof dfToggleFullscreen === 'function') { dfToggleFullscreen(true); actions.push('Mở Full màn'); }
+                else if (/\bthoat full\b|\bdong full\b|\bthoat toan man\b/.test(t) && typeof dfToggleFullscreen === 'function') { dfToggleFullscreen(false); actions.push('Thoát Full màn'); }
+                if (/\bxuat pdf\b|\bin pdf\b|\bin bao cao\b|\bxuat bao cao\b|\bpdf\b/.test(t)) {
+                    if (typeof dfPrintReport === 'function') { dfPrintReport(); actions.push('In / Xuất PDF có màu'); }
+                }
+                if (/\bghim diem\b|\bghim moi\b|\bcham loi\b/.test(t)) { dfSetTool('pin'); actions.push('Công cụ Ghim điểm'); }
+                else if (/\bghim tron\b|\bkhoanh tron\b|\bhinh tron\b/.test(t)) { dfSetTool('circle'); actions.push('Công cụ Khoanh tròn'); }
+                else if (/\bmui ten\b/.test(t)) { dfSetTool('arrow'); actions.push('Công cụ Mũi tên'); }
+                else if (/\bhinh chu nhat\b|\bkhung vuong\b|\bve khung\b/.test(t)) { dfSetTool('rect'); actions.push('Công cụ Khung chữ nhật'); }
+                else if (/\bduong thang\b|\bke vach\b/.test(t)) { dfSetTool('line'); actions.push('Công cụ Đường thẳng'); }
+                else if (/\bghi chu\b|\bghi chu\b|\bviet chu\b|\bthem chu\b/.test(t)) { dfSetTool('text'); actions.push('Công cụ Ghi chữ'); }
+                else if (/\bche do xem\b|\bchi xem\b|\bkeo mat bang\b/.test(t)) { dfSetTool('pan'); actions.push('Chế độ Xem/Kéo'); }
+
+                if (/\bxoay\b|\bquay mat bang\b/.test(t)) {
+                    if (typeof dfRotateCurrentPlan === 'function') { dfRotateCurrentPlan(); actions.push('Xoay mặt bằng'); }
+                    else clickIfExists('dfRotateBtn', 'Xoay mặt bằng', actions);
+                }
+                if (/\bkhoa mat bang\b|\bkhoa khung\b|\bmo khoa\b/.test(t)) clickIfExists('dfLockVpBtn', 'Đổi khoá mặt bằng', actions);
+                if (/\bchup anh sau\b|\banh dong loi\b|\banh sau\b/.test(t)) clickIfExists('dfCamBtnAfter', 'Camera ảnh sau (đóng lỗi)', actions);
+                else if (/\b(?:chup anh|mo camera|camera|anh truoc)\b/.test(t)) {
+                    if (isVisible(document.getElementById('dfCamSnapBtn'))) clickIfExists('dfCamSnapBtn', 'Chụp ảnh', actions);
+                    else clickIfExists('dfCamBtnBefore', 'Camera ảnh trước', actions);
+                }
+                if (/\b(?:luu|dong loi|xac nhan)\b/.test(t) && isVisible(document.getElementById('dfSaveBtn'))) clickIfExists('dfSaveBtn', 'Lưu / Cập nhật Defect', actions);
+                if (/\bxoa defect\b|\bxoa loi\b|\bxoa\b/.test(t) && isVisible(document.getElementById('dfDeleteBtn'))) clickIfExists('dfDeleteBtn', 'Xoá Defect', actions);
+                if (/\bghim lai\b|\bdổi vi tri\b|\bdoi vi tri\b/.test(t) && isVisible(document.getElementById('dfRepinBtn'))) clickIfExists('dfRepinBtn', 'Ghim lại vị trí', actions);
+            } else if (targetTab === 'danhgia_cht') {
+                if (/\bgui\b|\bluu danh gia\b/.test(t)) clickIfExists('chtSendBtn', 'Gửi đánh giá CHT', actions);
+            }
+
+            // 12. Phóng to / Thu nhỏ / Vừa màn hình (dùng chung cho Defect & Nhà Thầu Báo Cáo)
+            if (/\bphong to\b|\bzoom in\b|\bto len\b/.test(t)) {
+                if (targetTab === 'nhathaubaocao') clickIfExists('ntbcZoomIn', 'Phóng to', actions);
+                else if (targetTab === 'defect') clickIfExists('dfZoomIn', 'Phóng to', actions);
+            } else if (/\bthu nho\b|\bzoom out\b|\bnho lai\b/.test(t) && !/\bthoat full\b/.test(t)) {
+                if (targetTab === 'nhathaubaocao') clickIfExists('ntbcZoomOut', 'Thu nhỏ', actions);
+                else if (targetTab === 'defect') clickIfExists('dfZoomOut', 'Thu nhỏ', actions);
+            } else if (/\bvua man\b|\bcan giua\b|\breset zoom\b/.test(t)) {
+                if (targetTab === 'nhathaubaocao' && typeof ntbcFitView === 'function') { ntbcFitView(); actions.push('Vừa màn hình'); }
+                else if (targetTab === 'defect' && typeof dfFitView === 'function') { dfFitView(); actions.push('Vừa màn hình'); }
+            }
+
             if (isInterim && !actions.length) return false;
-            showToast(`🗣️ "${rawText}"`, actions.length ? `✅ ${actions.join(' · ')}` : 'Không nhận diện được lệnh. Thử: mở nhà thầu, tháp A, tầng 12, hôm nay, dừng nghe.', actions.length ? 'ok' : 'listen', 0);
+            showToast(
+                `🗣️ "${rawText}"`,
+                actions.length ? `✅ ${actions.join(' · ')}` : 'Chưa khớp lệnh. Thử: "mở defect", "tháp B2 tầng 12", "lọc Việt Anh", "hôm nay", "xuất pdf", "dừng nghe".',
+                actions.length ? 'ok' : 'listen',
+                0
+            );
             return actions.length > 0;
         };
 
         const createRecognition = () => {
             if (!SpeechRec) return null;
-            const rec = new SpeechRec(); rec.lang = 'vi-VN'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
-            rec.onstart = () => { isListening = true; toggleBtn.classList.add('listening'); toggleBtn.textContent = '🔴 Đang nghe'; showToast('Đang lắng nghe (vi-VN)...', 'Ví dụ: mở tab nhà thầu, tháp A, tầng 12, hôm nay, dừng nghe', 'listen'); };
-            // Giảm độ trễ: chạy lệnh ngay trên kết quả tạm khi câu nói ổn định ~350ms,
-            // không chờ trình duyệt chốt kết quả cuối (thường trễ 1-2 giây).
+            const rec = new SpeechRec();
+            rec.lang = 'vi-VN';
+            rec.continuous = true;
+            rec.interimResults = true;
+            rec.maxAlternatives = 2;
+
+            rec.onstart = () => {
+                isListening = true;
+                networkRetryCount = 0;
+                toggleBtn.classList.add('listening');
+                toggleBtn.textContent = '🔴 Đang nghe';
+                showToast('Đang lắng nghe (vi-VN)...', 'Ví dụ: "mở nhà thầu tháp A tầng 12 hôm nay", "xuất pdf", "xoay mặt bằng", "dừng nghe"', 'listen');
+            };
+
+            // Giảm độ trễ: chạy lệnh ngay khi kết quả tạm ổn định ~350ms
             const INTERIM_STABLE_MS = 350;
-            const execByIndex = new Map();   // index kết quả -> chuỗi đã chạy (đã chuẩn hoá)
+            const execByIndex = new Map();
             let interimTimer = null;
+
             const runFinalOrRemainder = (idx, txt) => {
                 const done = execByIndex.get(idx);
                 execByIndex.delete(idx);
                 if (!done) { executeVoiceCommand(txt); return; }
                 const nt = norm(txt);
-                if (nt === done || done.startsWith(nt)) return;       // đã chạy đủ rồi
-                if (nt.startsWith(done)) {                            // nói thêm phần sau: chỉ chạy phần mới
+                if (nt === done || done.startsWith(nt)) return;
+                if (nt.startsWith(done)) {
                     const rest = nt.slice(done.length).trim();
                     if (rest) executeVoiceCommand(rest);
                     return;
                 }
                 executeVoiceCommand(txt);
             };
+
             rec.onresult = event => {
+                networkRetryCount = 0;
                 let interim = '', lastInterimIdx = -1, lastInterimTxt = '';
                 for (let i = event.resultIndex; i < event.results.length; i++) {
                     const txt = event.results[i][0]?.transcript?.trim() || '';
@@ -6830,7 +7144,8 @@
                         if (txt) runFinalOrRemainder(i, txt);
                     } else {
                         interim += txt + ' ';
-                        lastInterimIdx = i; lastInterimTxt = txt;
+                        lastInterimIdx = i;
+                        lastInterimTxt = txt;
                     }
                 }
                 if (interim.trim()) showToast(`🎙️ ${interim.trim()}`, 'Đang nhận lệnh...', 'listen');
@@ -6846,25 +7161,61 @@
                     }, INTERIM_STABLE_MS);
                 }
             };
+
             rec.onerror = event => {
                 const err = event.error;
-                if (err === 'not-allowed' || err === 'service-not-allowed') { stopVoice('Chưa cấp quyền micro'); showToast('⚠️ Không có quyền Micro', 'Hãy cho phép trình duyệt sử dụng micro', 'error', 4000); }
-                else if (err !== 'no-speech' && err !== 'aborted') { showToast('⚠️ Lỗi nhận diện giọng nói: ' + err, 'Kiểm tra kết nối mạng / micro', 'error', 3500); }
+                if (err === 'not-allowed' || err === 'service-not-allowed') {
+                    stopVoice('Chưa cấp quyền micro');
+                    showToast('⚠️ Không có quyền Micro', 'Hãy cho phép trình duyệt sử dụng micro ở thanh địa chỉ', 'error', 4500);
+                } else if (err === 'network') {
+                    networkRetryCount++;
+                    if (networkRetryCount <= MAX_NETWORK_RETRY && wantListening) {
+                        const waitMs = 800 * Math.pow(2, networkRetryCount - 1);
+                        showToast(`⚠️ Lỗi mạng nhận diện (thử lại ${networkRetryCount}/${MAX_NETWORK_RETRY})`, 'Đang tự kết nối lại dịch vụ giọng nói...', 'listen', 0);
+                        setTimeout(() => { if (wantListening && !isListening) { try { rec.start(); } catch (e) {} } }, waitMs);
+                    } else {
+                        stopVoice('Mất kết nối dịch vụ giọng nói');
+                        showToast('⚠️ Lỗi network Web Speech API', 'Kiểm tra mạng Internet, tắt VPN/AdBlock chặn Google Speech hoặc mở bằng Chrome/Edge (HTTPS).', 'error', 5500);
+                    }
+                } else if (err === 'audio-capture') {
+                    stopVoice('Không tìm thấy micro');
+                    showToast('⚠️ Không nhận được tín hiệu Micro', 'Kiểm tra thiết bị micro đã cắm/bật chưa', 'error', 4000);
+                } else if (err !== 'no-speech' && err !== 'aborted') {
+                    showToast('⚠️ Lỗi nhận diện giọng nói: ' + err, 'Kiểm tra kết nối mạng / micro', 'error', 3500);
+                }
             };
+
             rec.onend = () => {
                 isListening = false;
-                if (wantListening) { execByIndex.clear(); clearTimeout(interimTimer); setTimeout(() => { if (!wantListening) return; try { rec.start(); } catch (e) {} }, 30); }
-                else { toggleBtn.classList.remove('listening'); toggleBtn.textContent = '🎤 Nói'; }
+                if (wantListening && networkRetryCount <= MAX_NETWORK_RETRY) {
+                    execByIndex.clear();
+                    clearTimeout(interimTimer);
+                    setTimeout(() => {
+                        if (!wantListening) return;
+                        try { rec.start(); } catch (e) {}
+                    }, 120);
+                } else {
+                    toggleBtn.classList.remove('listening');
+                    toggleBtn.textContent = '🎤 Nói';
+                }
             };
             return rec;
         };
 
         toggleBtn.addEventListener('click', () => {
-            if (!SpeechRec) { alert('Trình duyệt này chưa hỗ trợ Web Speech API (khuyến nghị dùng Google Chrome / Microsoft Edge).'); return; }
+            if (!SpeechRec) {
+                alert('Trình duyệt này chưa hỗ trợ Web Speech API (khuyến nghị dùng Google Chrome hoặc Microsoft Edge).');
+                return;
+            }
             if (wantListening) { stopVoice('Đã dừng lắng nghe'); return; }
             if (!recognition) recognition = createRecognition();
             wantListening = true;
-            try { recognition.start(); } catch (e) { if (!isListening) showToast('⚠️ Không bật được micro', 'Vui lòng thử lại sau giây lát', 'error', 3000); }
+            networkRetryCount = 0;
+            try {
+                recognition.start();
+            } catch (e) {
+                if (!isListening) showToast('⚠️ Không bật được micro', 'Vui lòng thử lại sau giây lát', 'error', 3000);
+            }
         });
         stopBtn.addEventListener('click', () => stopVoice('Đã dừng lắng nghe'));
     }
