@@ -742,14 +742,17 @@
         }
 
         .df-zoom-controls button {
-            width: 40px;
-            height: 40px;
+            min-width: 72px;
+            width: auto;
+            height: 38px;
+            padding: 0 10px;
             border-radius: 8px;
             border: 1px solid var(--border-color);
             background: var(--card-bg);
             color: var(--text-strong);
-            font-size: 18px;
+            font-size: 12.5px;
             font-weight: 700;
+            white-space: nowrap;
             cursor: pointer;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
         }
@@ -1285,10 +1288,12 @@
                 gap: 6px;
             }
             .df-zoom-controls button {
-                width: 44px;
-                height: 44px;
-                border-radius: 12px;
-                font-size: 20px;
+                min-width: 76px;
+                width: auto;
+                height: 40px;
+                padding: 0 10px;
+                border-radius: 10px;
+                font-size: 12.5px;
             }
             .df-plan-stats {
                 left: 10px;
@@ -2549,26 +2554,27 @@
         }
         .vp-dpad {
             position: absolute;
-            right: 64px;
+            right: 98px;
             bottom: 14px;
             z-index: 11;
             display: grid;
-            grid-template-columns: repeat(3, 34px);
-            grid-template-rows: repeat(3, 34px);
+            grid-template-columns: repeat(3, 48px);
+            grid-template-rows: repeat(3, 36px);
             gap: 4px;
             pointer-events: none;
         }
         .vp-dpad button {
             pointer-events: auto;
-            width: 34px;
-            height: 34px;
-            padding: 0;
+            width: 48px;
+            height: 36px;
+            padding: 0 4px;
             border-radius: 8px;
             border: 1px solid var(--border-color);
             background: rgba(17, 29, 40, 0.88);
             color: #f8fafc;
-            font-size: 14px;
+            font-size: 12px;
             font-weight: 800;
+            white-space: nowrap;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
@@ -2601,15 +2607,15 @@
         }
         @media (max-width: 820px) {
             .vp-dpad {
-                right: 62px;
+                right: 96px;
                 bottom: 44px;
-                grid-template-columns: repeat(3, 38px);
+                grid-template-columns: repeat(3, 48px);
                 grid-template-rows: repeat(3, 38px);
             }
             .vp-dpad button {
-                width: 38px;
+                width: 48px;
                 height: 38px;
-                font-size: 15px;
+                font-size: 12px;
             }
         }
     </style>
@@ -2985,17 +2991,17 @@
         <div id="dfPlanEmpty" class="df-empty">Chưa có mặt bằng. Bấm “+ Tải mặt bằng (Ảnh / PDF)” để tải bản vẽ lên.</div>
         <div id="dfPinHint" class="df-hint" hidden>Chạm hoặc click vào vị trí có lỗi trên mặt bằng</div>
         <div id="dfDpad" class="vp-dpad" aria-label="Điều hướng mặt bằng">
-            <button type="button" class="dpad-up" data-dir="up" title="Di chuyển lên">▲</button>
-            <button type="button" class="dpad-left" data-dir="left" title="Di chuyển trái">◄</button>
-            <button type="button" class="dpad-right" data-dir="right" title="Di chuyển phải">►</button>
-            <button type="button" class="dpad-down" data-dir="down" title="Di chuyển xuống">▼</button>
+            <button type="button" class="dpad-up" data-dir="up" title="Di chuyển lên">Trên</button>
+            <button type="button" class="dpad-left" data-dir="left" title="Di chuyển trái">Trái</button>
+            <button type="button" class="dpad-right" data-dir="right" title="Di chuyển phải">Phải</button>
+            <button type="button" class="dpad-down" data-dir="down" title="Di chuyển xuống">Dưới</button>
         </div>
         <div class="df-zoom-controls">
-            <button type="button" id="dfZoomIn" title="Phóng to">+</button>
-            <button type="button" id="dfZoomOut" title="Thu nhỏ">−</button>
-            <button type="button" id="dfZoomFit" title="Vừa màn hình">⤢</button>
-            <button type="button" id="dfZoomRotate" title="Xoay mặt bằng 90°">↻</button>
-            <button type="button" id="dfLockVpBtn" class="vp-lock-btn" title="Khoá / mở khoá kéo & zoom mặt bằng" aria-pressed="false">🔓</button>
+            <button type="button" id="dfZoomIn" title="Phóng to">To</button>
+            <button type="button" id="dfZoomOut" title="Thu nhỏ">Nhỏ</button>
+            <button type="button" id="dfZoomFit" title="Vừa màn hình">Vừa</button>
+            <button type="button" id="dfZoomRotate" title="Đặt lại / xoay mặt bằng 90°">Đặt lại</button>
+            <button type="button" id="dfLockVpBtn" class="vp-lock-btn" title="Khoá / mở khoá kéo & zoom mặt bằng" aria-pressed="false">Mở khóa</button>
         </div>
         <div id="dfPlanStats" class="df-plan-stats"></div>
     </div>
@@ -3094,17 +3100,17 @@
         </div>
         <div id="ntbcEmpty" class="df-empty">Chưa có mặt bằng. Hãy đồng bộ mặt bằng từ tab Defect hoặc liên hệ Admin để tải mặt bằng lên.</div>
         <div id="ntbcDpad" class="vp-dpad" aria-label="Điều hướng mặt bằng">
-            <button type="button" class="dpad-up" data-dir="up" title="Di chuyển lên">▲</button>
-            <button type="button" class="dpad-left" data-dir="left" title="Di chuyển trái">◄</button>
-            <button type="button" class="dpad-right" data-dir="right" title="Di chuyển phải">►</button>
-            <button type="button" class="dpad-down" data-dir="down" title="Di chuyển xuống">▼</button>
+            <button type="button" class="dpad-up" data-dir="up" title="Di chuyển lên">Trên</button>
+            <button type="button" class="dpad-left" data-dir="left" title="Di chuyển trái">Trái</button>
+            <button type="button" class="dpad-right" data-dir="right" title="Di chuyển phải">Phải</button>
+            <button type="button" class="dpad-down" data-dir="down" title="Di chuyển xuống">Dưới</button>
         </div>
         <div class="df-zoom-controls">
-            <button type="button" id="ntbcZoomIn" title="Phóng to">+</button>
-            <button type="button" id="ntbcZoomOut" title="Thu nhỏ">−</button>
-            <button type="button" id="ntbcZoomFit" title="Vừa màn hình">⤢</button>
-            <button type="button" id="ntbcZoomRotate" title="Xoay mặt bằng 90°">↻</button>
-            <button type="button" id="ntbcLockVpBtn" class="vp-lock-btn" title="Khoá / mở khoá kéo & zoom mặt bằng" aria-pressed="false">🔓</button>
+            <button type="button" id="ntbcZoomIn" title="Phóng to">To</button>
+            <button type="button" id="ntbcZoomOut" title="Thu nhỏ">Nhỏ</button>
+            <button type="button" id="ntbcZoomFit" title="Vừa màn hình">Vừa</button>
+            <button type="button" id="ntbcZoomRotate" title="Đặt lại / xoay mặt bằng 90°">Đặt lại</button>
+            <button type="button" id="ntbcLockVpBtn" class="vp-lock-btn" title="Khoá / mở khoá kéo & zoom mặt bằng" aria-pressed="false">Mở khóa</button>
         </div>
         <div id="ntbcPlanStats" class="df-plan-stats"></div>
     </div>
@@ -5740,7 +5746,7 @@
             const btn = e.currentTarget;
             btn.classList.toggle('locked', dfVpLocked);
             btn.setAttribute('aria-pressed', String(dfVpLocked));
-            btn.textContent = dfVpLocked ? '🔒' : '🔓';
+            btn.textContent = dfVpLocked ? 'Khóa' : 'Mở khóa';
             btn.title = dfVpLocked ? 'Đã khoá viewport (bấm để mở khoá)' : 'Khoá / mở khoá kéo & zoom mặt bằng';
             vp.classList.toggle('vp-locked', dfVpLocked);
         });
@@ -6678,7 +6684,7 @@
             const btn = e.currentTarget;
             btn.classList.toggle('locked', ntbcVpLocked);
             btn.setAttribute('aria-pressed', String(ntbcVpLocked));
-            btn.textContent = ntbcVpLocked ? '🔒' : '🔓';
+            btn.textContent = ntbcVpLocked ? 'Khóa' : 'Mở khóa';
             btn.title = ntbcVpLocked ? 'Đã khoá viewport (bấm để mở khoá)' : 'Khoá / mở khoá kéo & zoom mặt bằng';
             vp.classList.toggle('vp-locked', ntbcVpLocked);
         });
