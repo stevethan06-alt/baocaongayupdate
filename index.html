@@ -6687,7 +6687,7 @@
         ntbcRenderAll();
     }
 
-    /* ================= MODULE ĐIỀU KHIỂN GIỌNG NÓI TIẾNG VIỆT (vi-VN) — BẢN TỐI ƯU TOÀN DIỆN ================= */
+    /* ================= MODULE ĐIỀU KHIỂN GIỌNG NÓI TIẾNG VIỆT (vi-VN) — BẢN V3 TỐI ƯU FUZZY & ĐẦY ĐỦ THAO TÁC ================= */
     function initVoiceControl() {
         const toggleBtn = document.getElementById('vcToggleBtn');
         const toast = document.getElementById('vcToast');
@@ -6707,6 +6707,80 @@
             .toLowerCase()
             .replace(/[^a-z0-9\s]/g, ' ')
             .replace(/\s+/g, ' ').trim();
+
+        // Chuẩn hoá âm gần giống khi Google Speech nhận diện tiếng Việt bị lệch
+        const phoneticNorm = s => norm(s)
+            .replace(/\bkhong\s+phu\b/g, 'khung phu')
+            .replace(/\bkhung\s+fu\b/g, 'khung phu')
+            .replace(/\bkhung\s+phung\b/g, 'khung phu')
+            .replace(/\bhuong\s+gia\s+tue\b/g, 'hung gia tue')
+            .replace(/\bhung\s+gia\s+tuy\b/g, 'hung gia tue')
+            .replace(/\bhung\s+gia\s+thue\b/g, 'hung gia tue')
+            .replace(/\bban\s+viec\b/g, 'ban viet')
+            .replace(/\bviec\s+anh\b/g, 'viet anh')
+            .replace(/\bnhat\s+hoa\b/g, 'nhat khoa')
+            .replace(/\bthai\s+long\b/g, 'thai long')
+            .replace(/\bri\s*con(?:s)?\b/g, 'ricons')
+            .replace(/\bsi\s*li\s*co(?:n|ne|l)\b/g, 'silicone')
+            .replace(/\bsilicone?\b/g, 'silicone')
+            .replace(/\bdi\s*phec\b|\bde\s*fec\b|\bdifect\b/g, 'defect')
+            .replace(/\bbom\s+vua\b/g, 'bom vua')
+            .replace(/\bkhoan\s+cay\s+ti\b/g, 'khoan cay ty')
+            .replace(/\blap\s+tr\b/g, 'lap tru')
+            .replace(/\bfiu\b|\bphiu\b/g, 'fill');
+
+        const levenshtein = (a, b) => {
+            const m = a.length, n = b.length;
+            if (!m) return n;
+            if (!n) return m;
+            const dp = new Array(n + 1);
+            for (let j = 0; j <= n; j++) dp[j] = j;
+            for (let i = 1; i <= m; i++) {
+                let prev = dp[0];
+                dp[0] = i;
+                for (let j = 1; j <= n; j++) {
+                    const tmp = dp[j];
+                    dp[j] = a[i - 1] === b[j - 1]
+                        ? prev
+                        : 1 + Math.min(prev, dp[j], dp[j - 1]);
+                    prev = tmp;
+                }
+            }
+            return dp[n];
+        };
+
+        const strSimilarity = (a, b) => {
+            if (!a || !b) return 0;
+            if (a === b) return 1;
+            const maxLen = Math.max(a.length, b.length);
+            return Math.max(0, 1 - levenshtein(a, b) / maxLen);
+        };
+
+        // Tìm cụm từ khớp gần đúng nhất bằng cửa sổ trượt theo từ (sliding window)
+        const fuzzyMatchPhrase = (text, targetPhrase, minScore = 0.72) => {
+            const ht = phoneticNorm(text);
+            const nt = phoneticNorm(targetPhrase);
+            if (!ht || !nt) return 0;
+            if (ht.includes(nt)) return 1.0;
+
+            const hTokens = ht.split(' ');
+            const tTokens = nt.split(' ');
+            if (hTokens.length < Math.max(1, tTokens.length - 1)) {
+                return strSimilarity(ht, nt) >= minScore ? strSimilarity(ht, nt) : 0;
+            }
+
+            let best = 0;
+            const minW = Math.max(1, tTokens.length - 1);
+            const maxW = Math.min(hTokens.length, tTokens.length + 1);
+            for (let w = minW; w <= maxW; w++) {
+                for (let i = 0; i <= hTokens.length - w; i++) {
+                    const win = hTokens.slice(i, i + w).join(' ');
+                    const sc = strSimilarity(win, nt);
+                    if (sc > best) best = sc;
+                }
+            }
+            return best >= minScore ? best : 0;
+        };
 
         const getActiveTab = () => {
             if (document.getElementById('viewNhaThauBaoCao')?.classList.contains('active')) return 'nhathaubaocao';
@@ -6764,9 +6838,9 @@
         };
 
         const parseSpokenFloor = t => {
-            const mNum = t.match(/\b(?:tang|lau|floor)\s*(\d{1,2})\b/);
+            const mNum = t.match(/\b(?:tang|lau|tan|floor)\s*(\d{1,2})\b/);
             if (mNum) return `Tầng ${Number(mNum[1])}`;
-            const mWord = t.match(/\b(?:tang|lau)\s+((?:mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi)(?:\s+(?:muoi|mot|lam|hai|ba|bon|tu|nam|sau|bay|tam|chin)){0,2})\b/);
+            const mWord = t.match(/\b(?:tang|lau|tan)\s+((?:mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi)(?:\s+(?:muoi|mot|lam|hai|ba|bon|tu|nam|sau|bay|tam|chin)){0,2})\b/);
             if (mWord) {
                 const n = parseVietnameseNumber(mWord[1]);
                 if (!Number.isNaN(n) && n >= 1 && n <= 40) return `Tầng ${n}`;
@@ -6783,20 +6857,86 @@
             return '';
         };
 
+        const CONTRACTOR_ALIASES = [
+            ['BẢN VIỆT', ['ban viet', 'ban viec', 'banh viet', 'ban việt']],
+            ['VIỆT ANH', ['viet anh', 'viec anh', 'viet anh', 'việt ánh']],
+            ['NHẬT KHOA', ['nhat khoa', 'nhat hoa', 'nhac khoa', 'nhất khoa']],
+            ['THÁI LONG', ['thai long', 'tai long', 'thai lòng']],
+            ['CAO TRUNG NGHĨA', ['cao trung nghia', 'trung nghia', 'cao trung']],
+            ['HƯNG GIA TUỆ', ['hung gia tue', 'huong gia tue', 'hung gia tuy', 'hung gia thue', 'gia tue', 'hung gia']],
+            ['RIC', ['ricons', 'ri con', 'ricon', 'ric']]
+        ];
+
         const findSpokenContractor = t => {
-            const aliases = [
-                ['BẢN VIỆT', ['ban viet', 'ban viec']],
-                ['VIỆT ANH', ['viet anh', 'viec anh']],
-                ['NHẬT KHOA', ['nhat khoa', 'nhat hoa']],
-                ['THÁI LONG', ['thai long']],
-                ['CAO TRUNG NGHĨA', ['cao trung nghia', 'trung nghia']],
-                ['HƯNG GIA TUỆ', ['hung gia tue', 'gia tue', 'hung gia']],
-                ['RIC', ['ricons', 'ri con', 'ricon', 'ric']]
-            ];
-            for (const [name, keys] of aliases) {
-                if (keys.some(k => new RegExp(`\\b${k}\\b`).test(t))) return name;
+            // 1. Khớp chính xác alias trước
+            for (const [name, keys] of CONTRACTOR_ALIASES) {
+                if (keys.some(k => new RegExp(`\\b${norm(k)}\\b`).test(phoneticNorm(t)))) return name;
             }
-            return '';
+            // 2. Khớp mờ (fuzzy) cho các lỗi nhận dạng âm tương tự
+            let bestName = '', bestScore = 0;
+            for (const [name, keys] of CONTRACTOR_ALIASES) {
+                const candidates = [name, ...keys];
+                for (const cand of candidates) {
+                    if (norm(cand).length < 4) continue;
+                    const sc = fuzzyMatchPhrase(t, cand, 0.76);
+                    if (sc > bestScore) {
+                        bestScore = sc;
+                        bestName = name;
+                    }
+                }
+            }
+            return bestName;
+        };
+
+        const TASK_ALIASES = [
+            { match: 'Lắp đặt khung phụ', keys: ['lap dat khung phu', 'lap dat khong phu', 'lap khung phu', 'khung phu', 'khong phu'] },
+            { match: 'Bơm vữa khung phụ', keys: ['bom vua khung phu', 'bom vua', 'bom khong phu', 'vua khung phu'] },
+            { match: 'Lắp đặt khung nhôm', keys: ['lap dat khung nhom', 'lap khung nhom', 'khung nhom'] },
+            { match: 'Lắp khung chính', keys: ['lap khung chinh', 'lap dat khung chinh', 'khung chinh'] },
+            { match: 'gắn Ron', keys: ['gan ron', 'lap ron', 'chay ron', 'gan ro'] },
+            { match: 'Lắp đặt phụ kiện', keys: ['lap dat phu kien', 'lap phu kien', 'phu kien'] },
+            { match: 'Bắn Silicone', keys: ['ban silicone', 'ban silicon', 'bom silicone', 'silicone', 'silicon'] },
+            { match: 'Vận chuyển vật tư', keys: ['van chuyen vat tu', 'chuyen vat tu', 'van chuyen'] },
+            { match: 'Khoan cấy ty', keys: ['khoan cay ty', 'khoan cay ti', 'cay ty', 'cay ti'] },
+            { match: 'Lắp trụ', keys: ['lap tru', 'dung tru', 'lap dat tru'] },
+            { match: 'fill lỗ chân trụ', keys: ['fill lo chan tru', 'lap lo chan tru', 'tram lo chan tru', 'lo chan tru'] },
+            { match: 'Lắp kính', keys: ['lap kinh', 'lap dat kinh', 'gan kinh'] },
+            { match: 'Lắp tay trụ', keys: ['lap tay tru', 'lap tay vin', 'tay tru', 'tay vin'] },
+            { match: 'Vệ sinh lan can', keys: ['ve sinh lan can'] },
+            { match: 'Vệ sinh', keys: ['ve sinh', 'don dep'] }
+        ];
+
+        const findBestTaskFuzzy = (t, tasks) => {
+            if (!tasks || !tasks.length) return null;
+
+            // 1. Theo số thứ tự công tác: "công tác 2", "số 3", "mục 1"
+            const mNum = t.match(/\b(?:cong tac|so|muc)\s*(\d{1,2})\b/);
+            if (mNum) {
+                const num = Number(mNum[1]);
+                const foundNum = tasks.find(x => x.num === num);
+                if (foundNum) return foundNum;
+            }
+
+            // 2. Khớp theo bảng bí danh âm tương tự trước
+            for (const entry of TASK_ALIASES) {
+                const scAlias = Math.max(...entry.keys.map(k => fuzzyMatchPhrase(t, k, 0.78)));
+                if (scAlias > 0) {
+                    const targetTask = tasks.find(x => fuzzyMatchPhrase(x.label, entry.match, 0.72) > 0);
+                    if (targetTask) return targetTask;
+                }
+            }
+
+            // 3. Khớp mờ trực tiếp với toàn bộ danh sách công tác hiện có
+            let bestTask = null, bestScore = 0;
+            for (const task of tasks) {
+                if (norm(task.label).length < 4) continue;
+                const sc = fuzzyMatchPhrase(t, task.label, 0.70);
+                if (sc > bestScore) {
+                    bestScore = sc;
+                    bestTask = task;
+                }
+            }
+            return bestTask;
         };
 
         const selectOptionByText = (selId, value) => {
@@ -6827,7 +6967,7 @@
 
         const executeVoiceCommand = (rawText, opts) => {
             const isInterim = !!(opts && opts.interim);
-            const t = norm(rawText), actions = [];
+            const t = phoneticNorm(rawText), actions = [];
             let tab = getActiveTab();
             if (!t) return false;
 
@@ -6885,7 +7025,7 @@
             let targetTab = tab;
             if (/\bnha thau\b/.test(t) && (/\bmo\b|\btab\b|\bbao cao\b|\bxem\b|\bchuyen\b|\bvao\b/.test(t) || t === 'nha thau')) {
                 targetTab = 'nhathaubaocao'; switchMainTab('nhathaubaocao'); actions.push('Mở tab Nhà Thầu Báo Cáo');
-            } else if (/\bdefect\b|\bdi phec\b|\bde fec\b|\bghim loi\b|\bloi mat bang\b/.test(t)) {
+            } else if (/\bdefect\b|\bghim loi\b|\bloi mat bang\b/.test(t)) {
                 targetTab = 'defect'; switchMainTab('defect'); actions.push('Mở tab Ghim Lỗi (Defect)');
             } else if (/\bnhan luc\b|\bquan ly nhan\b/.test(t)) {
                 targetTab = 'nhanluc'; switchMainTab('nhanluc'); actions.push('Mở tab Nhân Lực');
@@ -6921,7 +7061,7 @@
                 else if (targetTab === 'nhanluc') { if (selectOptionByText('nlSelectTang', spokenFloor)) actions.push(spokenFloor); }
             }
 
-            // 8. Lọc Nhà thầu
+            // 8. Lọc Nhà thầu (hỗ trợ fuzzy: "hương gia tuệ" -> HƯNG GIA TUỆ)
             if (/\btat ca nha thau\b|\bbo loc nha thau\b|\bmoi nha thau\b/.test(t)) {
                 if (targetTab === 'nhathaubaocao') {
                     const s = document.getElementById('ntbcFilterContractor');
@@ -7015,31 +7155,23 @@
                 if (/\bkhoa mat bang\b|\bkhoa khung\b|\bmo khoa\b/.test(t)) clickIfExists('ntbcLockVpBtn', 'Đổi khoá mặt bằng', actions);
                 if (/\b(?:chup anh|mo camera|camera)\b/.test(t)) clickIfExists('ntbcCamBtn', 'Mở Camera', actions);
 
-                // Lưu / Sửa / Xóa trong modal NTBC
                 if (/\bluu\b|\bcap nhat\b/.test(t) && isVisible(document.getElementById('ntbcEditSaveBtn'))) clickIfExists('ntbcEditSaveBtn', 'Lưu báo cáo', actions);
                 if (/\bxoa het ghim\b|\bxoa tat ca ghim\b/.test(t)) clickIfExists('ntbcClearPinsBtn', 'Xoá tất cả ghim', actions);
                 else if (/\bxoa da chon\b|\bxoa nhieu\b/.test(t)) clickIfExists('ntbcBulkDeleteBtn', 'Xoá ghim đã chọn', actions);
                 else if (/\bxoa\b/.test(t) && isVisible(document.getElementById('ntbcEditDeleteBtn'))) clickIfExists('ntbcEditDeleteBtn', 'Xoá báo cáo', actions);
 
-                // Chọn công tác theo số hoặc tên gần đúng
+                // Chọn công tác thông minh (hỗ trợ fuzzy: "lắp đặt không phụ" -> "Lắp đặt khung phụ")
                 if (typeof ntbcGetTasksForContractor === 'function' && typeof ntbcState !== 'undefined' && ntbcState.contractor) {
                     const tasks = ntbcGetTasksForContractor(ntbcState.contractor);
-                    const mNum = t.match(/\b(?:cong tac|so|muc)\s*(\d{1,2})\b/);
-                    if (mNum) {
-                        const num = Number(mNum[1]), found = tasks.find(x => x.num === num);
-                        if (found && typeof ntbcCanPin === 'function' && ntbcCanPin()) {
-                            ntbcState.activeTaskKey = found.label;
+                    const matchedTask = findBestTaskFuzzy(t, tasks);
+                    if (matchedTask) {
+                        if (typeof ntbcCanPin === 'function' && ntbcCanPin()) {
+                            ntbcState.activeTaskKey = matchedTask.label;
                             ntbcRenderTaskPills();
                             ntbcUpdateModeButtons();
-                            actions.push(`Công tác #${num}: ${found.label}`);
-                        }
-                    } else {
-                        const foundByName = tasks.find(x => norm(x.label).length >= 5 && t.includes(norm(x.label)));
-                        if (foundByName && typeof ntbcCanPin === 'function' && ntbcCanPin()) {
-                            ntbcState.activeTaskKey = foundByName.label;
-                            ntbcRenderTaskPills();
-                            ntbcUpdateModeButtons();
-                            actions.push(`Công tác: ${foundByName.label}`);
+                            actions.push(`Công tác #${matchedTask.num || ''}: ${matchedTask.label}`);
+                        } else {
+                            actions.push(`Nhận công tác: ${matchedTask.label}`);
                         }
                     }
                 }
@@ -7057,7 +7189,7 @@
                 else if (/\bmui ten\b/.test(t)) { dfSetTool('arrow'); actions.push('Công cụ Mũi tên'); }
                 else if (/\bhinh chu nhat\b|\bkhung vuong\b|\bve khung\b/.test(t)) { dfSetTool('rect'); actions.push('Công cụ Khung chữ nhật'); }
                 else if (/\bduong thang\b|\bke vach\b/.test(t)) { dfSetTool('line'); actions.push('Công cụ Đường thẳng'); }
-                else if (/\bghi chu\b|\bghi chu\b|\bviet chu\b|\bthem chu\b/.test(t)) { dfSetTool('text'); actions.push('Công cụ Ghi chữ'); }
+                else if (/\bghi chu\b|\bviet chu\b|\bthem chu\b/.test(t)) { dfSetTool('text'); actions.push('Công cụ Ghi chữ'); }
                 else if (/\bche do xem\b|\bchi xem\b|\bkeo mat bang\b/.test(t)) { dfSetTool('pan'); actions.push('Chế độ Xem/Kéo'); }
 
                 if (/\bxoay\b|\bquay mat bang\b/.test(t)) {
@@ -7072,12 +7204,12 @@
                 }
                 if (/\b(?:luu|dong loi|xac nhan)\b/.test(t) && isVisible(document.getElementById('dfSaveBtn'))) clickIfExists('dfSaveBtn', 'Lưu / Cập nhật Defect', actions);
                 if (/\bxoa defect\b|\bxoa loi\b|\bxoa\b/.test(t) && isVisible(document.getElementById('dfDeleteBtn'))) clickIfExists('dfDeleteBtn', 'Xoá Defect', actions);
-                if (/\bghim lai\b|\bdổi vi tri\b|\bdoi vi tri\b/.test(t) && isVisible(document.getElementById('dfRepinBtn'))) clickIfExists('dfRepinBtn', 'Ghim lại vị trí', actions);
+                if (/\bghim lai\b|\bdoi vi tri\b/.test(t) && isVisible(document.getElementById('dfRepinBtn'))) clickIfExists('dfRepinBtn', 'Ghim lại vị trí', actions);
             } else if (targetTab === 'danhgia_cht') {
                 if (/\bgui\b|\bluu danh gia\b/.test(t)) clickIfExists('chtSendBtn', 'Gửi đánh giá CHT', actions);
             }
 
-            // 12. Phóng to / Thu nhỏ / Vừa màn hình (dùng chung cho Defect & Nhà Thầu Báo Cáo)
+            // 12. Phóng to / Thu nhỏ / Vừa màn hình (dùng chung)
             if (/\bphong to\b|\bzoom in\b|\bto len\b/.test(t)) {
                 if (targetTab === 'nhathaubaocao') clickIfExists('ntbcZoomIn', 'Phóng to', actions);
                 else if (targetTab === 'defect') clickIfExists('dfZoomIn', 'Phóng to', actions);
@@ -7092,11 +7224,22 @@
             if (isInterim && !actions.length) return false;
             showToast(
                 `🗣️ "${rawText}"`,
-                actions.length ? `✅ ${actions.join(' · ')}` : 'Chưa khớp lệnh. Thử: "mở defect", "tháp B2 tầng 12", "lọc Việt Anh", "hôm nay", "xuất pdf", "dừng nghe".',
+                actions.length ? `✅ ${actions.join(' · ')}` : 'Chưa khớp lệnh. Thử: "hương gia tuệ", "lắp đặt không phụ", "tháp B2 tầng 12", "xuất pdf", "dừng nghe".',
                 actions.length ? 'ok' : 'listen',
                 0
             );
             return actions.length > 0;
+        };
+
+        const runBestAlternative = result => {
+            if (!result || !result.length) return false;
+            for (let k = 0; k < result.length; k++) {
+                const txt = result[k]?.transcript?.trim();
+                if (txt && executeVoiceCommand(txt)) return true;
+            }
+            const first = result[0]?.transcript?.trim();
+            if (first) executeVoiceCommand(first);
+            return false;
         };
 
         const createRecognition = () => {
@@ -7105,25 +7248,25 @@
             rec.lang = 'vi-VN';
             rec.continuous = true;
             rec.interimResults = true;
-            rec.maxAlternatives = 2;
+            rec.maxAlternatives = 3;
 
             rec.onstart = () => {
                 isListening = true;
                 networkRetryCount = 0;
                 toggleBtn.classList.add('listening');
                 toggleBtn.textContent = '🔴 Đang nghe';
-                showToast('Đang lắng nghe (vi-VN)...', 'Ví dụ: "mở nhà thầu tháp A tầng 12 hôm nay", "xuất pdf", "xoay mặt bằng", "dừng nghe"', 'listen');
+                showToast('Đang lắng nghe (vi-VN)...', 'Ví dụ: "hương gia tuệ", "lắp đặt không phụ", "tháp B2 tầng 12", "xuất pdf", "dừng nghe"', 'listen');
             };
 
-            // Giảm độ trễ: chạy lệnh ngay khi kết quả tạm ổn định ~350ms
             const INTERIM_STABLE_MS = 350;
             const execByIndex = new Map();
             let interimTimer = null;
 
-            const runFinalOrRemainder = (idx, txt) => {
+            const runFinalOrRemainder = (idx, result) => {
+                const txt = result[0]?.transcript?.trim() || '';
                 const done = execByIndex.get(idx);
                 execByIndex.delete(idx);
-                if (!done) { executeVoiceCommand(txt); return; }
+                if (!done) { runBestAlternative(result); return; }
                 const nt = norm(txt);
                 if (nt === done || done.startsWith(nt)) return;
                 if (nt.startsWith(done)) {
@@ -7131,17 +7274,18 @@
                     if (rest) executeVoiceCommand(rest);
                     return;
                 }
-                executeVoiceCommand(txt);
+                runBestAlternative(result);
             };
 
             rec.onresult = event => {
                 networkRetryCount = 0;
                 let interim = '', lastInterimIdx = -1, lastInterimTxt = '';
                 for (let i = event.resultIndex; i < event.results.length; i++) {
-                    const txt = event.results[i][0]?.transcript?.trim() || '';
-                    if (event.results[i].isFinal) {
+                    const res = event.results[i];
+                    const txt = res[0]?.transcript?.trim() || '';
+                    if (res.isFinal) {
                         clearTimeout(interimTimer);
-                        if (txt) runFinalOrRemainder(i, txt);
+                        if (txt) runFinalOrRemainder(i, res);
                     } else {
                         interim += txt + ' ';
                         lastInterimIdx = i;
