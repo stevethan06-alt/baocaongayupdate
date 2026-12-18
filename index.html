@@ -3007,6 +3007,12 @@
             <span id="ntbcTotalPinsChip" class="df-chip">0 ghim</span>
             <button type="button" id="ntbcSyncBtn" class="defect-btn" style="padding:4px 10px;font-size:12px;">🔄 Đồng bộ</button>
         </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <select id="ntbcFilterContractor" aria-label="Lọc nhà thầu" style="background:var(--field-bg);border:1px solid var(--border-color);color:var(--field-text);padding:7px 11px;border-radius:6px;"></select>
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-muted);">Từ ngày <input type="date" id="ntbcRangeFrom" style="background:var(--field-bg);border:1px solid var(--border-color);color:var(--field-text);padding:7px 11px;border-radius:6px;"></label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-muted);">Đến ngày <input type="date" id="ntbcRangeTo" style="background:var(--field-bg);border:1px solid var(--border-color);color:var(--field-text);padding:7px 11px;border-radius:6px;"></label>
+            <button type="button" id="ntbcFilterClearBtn" class="defect-btn" style="padding:7px 11px;font-size:12px;">✖ Bỏ lọc</button>
+        </div>
         <div class="ntbc-view-tabs">
             <button type="button" id="ntbcViewTableBtn" class="ntbc-view-tab active">📋 Dạng bảng</button>
             <button type="button" id="ntbcViewTimelineBtn" class="ntbc-view-tab">🕒 Theo thời gian</button>
@@ -5604,11 +5610,13 @@
     let ntbcState = {
         tower: '', floor: '', drawingId: '', contractor: '', activeTaskKey: '',
         mode: 'pan', pins: [], localPlan: null, _lastAuthKey: '',
-        selectedDate: ntbcGetTodayIso(), showAllDates: false, viewMode: 'table'
+        selectedDate: ntbcGetTodayIso(), showAllDates: false, viewMode: 'table',
+        filterContractor: '', rangeFrom: '', rangeTo: ''
     };
     const ntbcView = { s: 1, tx: 0, ty: 0, w: 0, h: 0, fit: 1, key: '' };
     let ntbcIsFullscreen = false;
     let ntbcWheelCoord = null;
+    let ntbcIgnorePinClickUntil = 0; // chặn click rơi vào ghim vừa tạo (ghim liên tục)
     let ntbcEditingUid = null;
     let ntbcEditingPhotos = [];
 
@@ -5817,7 +5825,7 @@
         if (pill) {
             if (!canPin) { pill.className = 'ntbc-status-pill'; pill.textContent = '🔒 Khách chỉ xem'; }
             else if (ntbcState.mode === 'wheel') { pill.className = 'ntbc-status-pill active'; pill.textContent = '🎯 Chế độ Bánh xe — Chạm MB để chọn'; }
-            else if (activeTask) { pill.className = 'ntbc-status-pill active'; pill.textContent = `📌 Đang ghim: #${activeTask.num} ${activeTask.label} (Tự động bật liên tục)`; }
+            else if (activeTask) { pill.className = 'ntbc-status-pill active'; pill.textContent = `📌 Đang ghim liên tục: #${activeTask.num} ${activeTask.label} (tắt công tắc để dừng)`; }
             else { pill.className = 'ntbc-status-pill'; pill.textContent = '✋ Chế độ Xem (Chọn công tác để ghim)'; }
         }
     }
@@ -5853,7 +5861,7 @@
             return;
         }
         const tasks = ntbcGetTasksForContractor(ntbcState.contractor);
-        title.innerHTML = `Công tác của <b>${esc(ntbcState.contractor)}</b> ${canPin ? '(bấm để ghim liên tục)' : '(chỉ xem)'}: <button type="button" id="ntbcBackContractorsBtn" class="defect-btn" style="padding:2px 8px;font-size:11px;margin-left:6px;">↺ Đổi nhà thầu</button>`;
+        title.innerHTML = `Công tác của <b>${esc(ntbcState.contractor)}</b> ${canPin ? '(bật ON để ghim liên tục, OFF để tắt)' : '(chỉ xem)'}: <button type="button" id="ntbcBackContractorsBtn" class="defect-btn" style="padding:2px 8px;font-size:11px;margin-left:6px;">↺ Đổi nhà thầu</button>`;
         document.getElementById('ntbcBackContractorsBtn')?.addEventListener('click', () => {
             ntbcState.contractor = ''; ntbcState.activeTaskKey = '';
             document.getElementById('ntbcContractorSelect').value = '';
@@ -5919,10 +5927,11 @@
         const allBtn = document.getElementById('ntbcAllDatesBtn'), badge = document.getElementById('ntbcDateModeBadge');
         const todayIso = ntbcGetTodayIso();
         if (inp) inp.value = ntbcState.selectedDate || todayIso;
-        if (todayBtn) todayBtn.classList.toggle('active', !ntbcState.showAllDates && ntbcState.selectedDate === todayIso);
-        if (allBtn) allBtn.classList.toggle('active', ntbcState.showAllDates);
+        if (todayBtn) todayBtn.classList.toggle('active', !ntbcRangeActive() && !ntbcState.showAllDates && ntbcState.selectedDate === todayIso);
+        if (allBtn) allBtn.classList.toggle('active', !ntbcRangeActive() && ntbcState.showAllDates);
         if (badge) {
-            if (ntbcState.showAllDates) { badge.className = 'ntbc-status-pill'; badge.textContent = 'Đang xem: Tất cả các ngày'; }
+            if (ntbcRangeActive()) { badge.className = 'ntbc-status-pill active'; badge.textContent = `Đang xem khoảng: ${ntbcRangeLabel()}`; }
+            else if (ntbcState.showAllDates) { badge.className = 'ntbc-status-pill'; badge.textContent = 'Đang xem: Tất cả các ngày'; }
             else { badge.className = 'ntbc-status-pill active'; badge.textContent = `Đang xem ngày: ${ntbcFormatIsoToVn(ntbcState.selectedDate || todayIso)}`; }
         }
         document.getElementById('ntbcViewTableBtn')?.classList.toggle('active', ntbcState.viewMode === 'table');
@@ -5943,12 +5952,24 @@
             if (ntbcState.tower && pinTower && pinTower !== ntbcState.tower) return false;
             if (dfAuth.role !== 'viewer' && !dfIsUnrestrictedScope() && (!pinTower || !allowedTowers.includes(pinTower))) return false;
             if (ntbcState.floor && p.floor && p.floor !== ntbcState.floor) return false;
+            if (ntbcState.filterContractor && dfNormalizeToken(p.contractor) !== dfNormalizeToken(ntbcState.filterContractor)) return false;
             return true;
         });
     }
 
+    const ntbcRangeActive = () => Boolean(ntbcState.rangeFrom || ntbcState.rangeTo);
+    function ntbcInRange(p) {
+        const iso = ntbcParsePinDateIso(p);
+        return !(ntbcState.rangeFrom && iso < ntbcState.rangeFrom) && !(ntbcState.rangeTo && iso > ntbcState.rangeTo);
+    }
+    function ntbcRangeLabel() {
+        const f = ntbcState.rangeFrom ? ntbcFormatIsoToVn(ntbcState.rangeFrom) : '…', t = ntbcState.rangeTo ? ntbcFormatIsoToVn(ntbcState.rangeTo) : '…';
+        return `${f} → ${t}`;
+    }
+
     function ntbcGetVisiblePins(cur) {
         return ntbcGetPermittedPins(cur).filter(p => {
+            if (ntbcRangeActive()) return ntbcInRange(p);
             if (!ntbcState.showAllDates && ntbcState.selectedDate && ntbcParsePinDateIso(p) !== ntbcState.selectedDate) return false;
             return true;
         });
@@ -5974,12 +5995,13 @@
         pinsBox.innerHTML = visiblePins.map(p => `<button type="button" class="ntbc-pin" style="left:${p.x}%;top:${p.y}%;background:${escAttr(p.color || '#ec4899')};" data-uid="${escAttr(p.uid)}" title="#${p.num} ${escAttr(p.taskLabel)} (${escAttr(p.contractor)}) · ${ntbcFormatIsoToVn(ntbcParsePinDateIso(p))}">${p.num}</button>`).join('');
         pinsBox.querySelectorAll('.ntbc-pin').forEach(btn => btn.addEventListener('click', e => {
             e.stopPropagation();
+            if (Date.now() < ntbcIgnorePinClickUntil) return;
             const pin = ntbcState.pins.find(x => x.uid === btn.dataset.uid);
             if (!pin) return;
             if (!ntbcCanManagePin(pin)) { alert(`Ghim #${pin.num} - ${pin.taskLabel}\nNhà thầu: ${pin.contractor}\nNgày: ${ntbcFormatIsoToVn(ntbcParsePinDateIso(pin))}\nNgười ghim: ${pin.createdBy}\n(Chỉ người ghim hoặc Admin mới được sửa/xóa)`); return; }
             ntbcOpenEditModal(pin);
         }));
-        const dateLabel = ntbcState.showAllDates ? 'Tất cả ngày' : ntbcFormatIsoToVn(ntbcState.selectedDate || ntbcGetTodayIso());
+        const dateLabel = ntbcRangeActive() ? ntbcRangeLabel() : ntbcState.showAllDates ? 'Tất cả ngày' : ntbcFormatIsoToVn(ntbcState.selectedDate || ntbcGetTodayIso());
         if (stats) stats.innerHTML = `<span class="df-chip" style="background:var(--accent-strong);color:#fff;">${esc(cur.name)}</span><span class="df-chip">${esc(dateLabel)}: ${visiblePins.length} ghim</span>`;
     }
 
@@ -5990,7 +6012,7 @@
         if (chip) chip.textContent = `${visiblePins.length} ghim`;
         if (!body) return;
         if (!visiblePins.length) {
-            body.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:22px;color:var(--text-muted);">${ntbcState.showAllDates ? 'Chưa có ghim công tác nào trên mặt bằng này.' : `Chưa có ghim công tác nào trong ngày ${ntbcFormatIsoToVn(ntbcState.selectedDate)}.`}</td></tr>`;
+            body.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:22px;color:var(--text-muted);">${ntbcRangeActive() ? `Chưa có ghim công tác nào trong khoảng ${ntbcRangeLabel()}.` : ntbcState.showAllDates ? 'Chưa có ghim công tác nào trên mặt bằng này.' : `Chưa có ghim công tác nào trong ngày ${ntbcFormatIsoToVn(ntbcState.selectedDate)}.`}</td></tr>`;
             return;
         }
         body.innerHTML = visiblePins.map(p => {
@@ -6005,7 +6027,7 @@
         if (!container) return;
         const cur = ntbcGetCurrentDrawing();
         if (!cur) { container.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);">Chưa chọn mặt bằng.</div>'; return; }
-        const planPins = ntbcGetPermittedPins(cur);
+        const planPins = ntbcGetPermittedPins(cur).filter(p => !ntbcRangeActive() || ntbcInRange(p));
         if (!planPins.length) { container.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);">Chưa có dữ liệu ghim công tác nào theo thời gian trên mặt bằng này.</div>'; return; }
         const groups = new Map();
         planPins.forEach(p => { const iso = ntbcParsePinDateIso(p); if (!groups.has(iso)) groups.set(iso, []); groups.get(iso).push(p); });
@@ -6022,7 +6044,23 @@
     }
 
     window.ntbcJumpToDate = function(iso) { ntbcState.selectedDate = iso; ntbcState.showAllDates = false; ntbcRenderAll(); document.getElementById('ntbcViewport')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
-    function ntbcRenderAll() { ntbcSyncDateUI(); ntbcRenderContractorSelect(); ntbcRenderTaskPills(); ntbcRenderPlan(); ntbcRenderTable(); ntbcRenderTimeline(); ntbcSyncModeUI(); }
+    function ntbcRenderFilters() {
+        const sel = document.getElementById('ntbcFilterContractor');
+        if (!sel) return;
+        const names = new Map();
+        [...ntbcGetContractorsList(), ...ntbcState.pins.map(p => p.contractor)].filter(Boolean).forEach(c => { const k = dfNormalizeToken(c); if (!names.has(k)) names.set(k, c); });
+        const list = Array.from(names.values());
+        if (dfAuth.contractor) ntbcState.filterContractor = '';
+        if (ntbcState.filterContractor && !list.some(c => dfNormalizeToken(c) === dfNormalizeToken(ntbcState.filterContractor))) ntbcState.filterContractor = '';
+        sel.innerHTML = '<option value="">Tất cả nhà thầu</option>' + list.map(c => `<option value="${escAttr(c)}">${esc(c)}</option>`).join('');
+        sel.value = ntbcState.filterContractor || '';
+        sel.disabled = Boolean(dfAuth.contractor);
+        const from = document.getElementById('ntbcRangeFrom'), to = document.getElementById('ntbcRangeTo');
+        if (from) from.value = ntbcState.rangeFrom || '';
+        if (to) to.value = ntbcState.rangeTo || '';
+    }
+
+    function ntbcRenderAll() { ntbcRenderFilters(); ntbcSyncDateUI(); ntbcRenderContractorSelect(); ntbcRenderTaskPills(); ntbcRenderPlan(); ntbcRenderTable(); ntbcRenderTimeline(); ntbcSyncModeUI(); }
 
     function ntbcAddPin(x, y, taskObj, contractor) {
         if (!ntbcCanPin()) { alert('Bạn đang ở chế độ Chỉ xem.'); return; }
@@ -6043,6 +6081,7 @@
         const workDate = ntbcState.selectedDate || ntbcGetTodayIso();
         const pin = { uid: dfUid(), drawingId: cur.id, drawingName: cur.name, tower: pinTower, floor: ntbcState.floor || (!cur.isTypical ? cur.floor : ''), contractor, taskKey: taskObj.key, taskLabel: taskObj.label, num: taskObj.num, color: taskObj.color, x: +Number(x).toFixed(2), y: +Number(y).toFixed(2), workDate, note: '', photos: [], createdBy: dfAuth.userName || dfAuth.userId, createdById: dfAuth.userId, createdAt: `${getTodayString()} ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` };
         ntbcState.pins.unshift(pin); ntbcSaveLocal(); ntbcRenderPlan(); ntbcRenderTable(); ntbcRenderTimeline(); ntbcPushPinToSheet(pin);
+        return true;
     }
 
     function ntbcOpenEditModal(pin) {
@@ -6089,7 +6128,7 @@
             grid.innerHTML = ntbcGetTasksForContractor(contractor).map(t => `<button type="button" class="ntbc-wheel-item" data-key="${escAttr(t.key)}"><span class="dot" style="background:${t.color};"></span><span>#${t.num} ${esc(t.label)}</span></button>`).join('');
             grid.querySelectorAll('.ntbc-wheel-item').forEach(btn => btn.addEventListener('click', () => {
                 const task = ntbcGetTasksForContractor(contractor).find(x => x.key === btn.dataset.key);
-                if (task && ntbcWheelCoord) ntbcAddPin(ntbcWheelCoord.x, ntbcWheelCoord.y, task, contractor);
+                if (task && ntbcWheelCoord && ntbcAddPin(ntbcWheelCoord.x, ntbcWheelCoord.y, task, contractor)) ntbcOpenEditModal(ntbcState.pins[0]); // Bánh xe: hiện form ghi chú + ảnh
                 ntbcCloseWheel();
             }));
         };
@@ -6121,6 +6160,18 @@
         document.getElementById('ntbcDrawingSelect')?.addEventListener('change', function() { ntbcState.drawingId = this.value; ntbcView.key = ''; ntbcRenderPlan(); ntbcRenderTable(); ntbcRenderTimeline(); });
         document.getElementById('ntbcContractorSelect')?.addEventListener('change', function() { ntbcState.contractor = this.value; ntbcState.activeTaskKey = ''; ntbcRenderTaskPills(); ntbcSyncModeUI(); });
         document.getElementById('ntbcDateInput')?.addEventListener('change', function() { if (this.value) { ntbcState.selectedDate = this.value; ntbcState.showAllDates = false; ntbcRenderAll(); } });
+        document.getElementById('ntbcFilterContractor')?.addEventListener('change', function() { ntbcState.filterContractor = this.value; ntbcRenderAll(); });
+        const onRange = () => {
+            let f = document.getElementById('ntbcRangeFrom').value, t = document.getElementById('ntbcRangeTo').value;
+            if (f && t && f > t) [f, t] = [t, f];
+            ntbcState.rangeFrom = f; ntbcState.rangeTo = t; ntbcRenderAll();
+        };
+        document.getElementById('ntbcRangeFrom')?.addEventListener('change', onRange);
+        document.getElementById('ntbcRangeTo')?.addEventListener('change', onRange);
+        document.getElementById('ntbcFilterClearBtn')?.addEventListener('click', () => { ntbcState.filterContractor = ''; ntbcState.rangeFrom = ''; ntbcState.rangeTo = ''; ntbcRenderAll(); });
+        // Chọn ngày / Hôm nay / Tất cả ngày thì bỏ khoảng ngày
+        ['ntbcTodayBtn', 'ntbcAllDatesBtn'].forEach(id => document.getElementById(id)?.addEventListener('click', () => { ntbcState.rangeFrom = ''; ntbcState.rangeTo = ''; }, true));
+        document.getElementById('ntbcDateInput')?.addEventListener('change', () => { ntbcState.rangeFrom = ''; ntbcState.rangeTo = ''; }, true);
         document.getElementById('ntbcTodayBtn')?.addEventListener('click', () => { ntbcState.selectedDate = ntbcGetTodayIso(); ntbcState.showAllDates = false; ntbcRenderAll(); });
         document.getElementById('ntbcAllDatesBtn')?.addEventListener('click', () => { ntbcState.showAllDates = true; ntbcRenderAll(); });
         document.getElementById('ntbcViewTableBtn')?.addEventListener('click', () => { ntbcState.viewMode = 'table'; ntbcSyncDateUI(); });
@@ -6217,7 +6268,11 @@
             if (wasTap && ntbcCanPin() && ntbcGetCurrentDrawing()) {
                 const pt = toPlanPct(relPt(e));
                 if (ntbcState.mode === 'wheel') ntbcOpenWheel(e.clientX, e.clientY, pt.x, pt.y);
-                else { const activeTask = ntbcGetActiveTask(); if (activeTask && ntbcState.contractor) ntbcAddPin(pt.x, pt.y, activeTask, ntbcState.contractor); }
+                else {
+                    // Công tắc ON: ghim liên tục, không hiện form; OFF: tắt chế độ
+                    const activeTask = ntbcGetActiveTask();
+                    if (activeTask && ntbcState.contractor && ntbcAddPin(pt.x, pt.y, activeTask, ntbcState.contractor)) ntbcIgnorePinClickUntil = Date.now() + 500;
+                }
             }
             drag = null; pinch = null;
         });
@@ -6233,6 +6288,7 @@
         'sau': 6, 'bay': 7, 'tam': 8, 'chin': 9, 'muoi': 10
     };
     let vcRecognition = null;
+    let vcQuiet = false; // true khi đang thử các phương án nhận diện: không hiện toast lỗi
     let vcListening = false;
     let vcHideTimer = null;
 
@@ -6280,6 +6336,7 @@
     }
 
     function vcShowToast(heard, action, mode = 'listening', autoHideMs = 0) {
+        if (vcQuiet && mode === 'error') return;
         const toast = document.getElementById('vcToast');
         const heardEl = document.getElementById('vcToastHeard');
         const actionEl = document.getElementById('vcToastAction');
@@ -6296,6 +6353,48 @@
         }
     }
 
+    // Khoảng cách chỉnh sửa (Levenshtein) để chịu được lỗi nghe nhầm của nhận diện giọng nói
+    function vcLev(a, b) {
+        const m = a.length, n = b.length;
+        if (!m) return n; if (!n) return m;
+        let prev = Array.from({ length: n + 1 }, (_, j) => j);
+        for (let i = 1; i <= m; i++) {
+            const cur = [i];
+            for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            prev = cur;
+        }
+        return prev[n];
+    }
+
+    // Điểm càng thấp càng giống (0 = trùng). a: chuỗi cần so, b: lời nói
+    function vcFuzzyScore(a, b) {
+        if (!a || !b) return 9;
+        if (a === b) return 0;
+        if (a.includes(b)) return 0.05;
+        const x = a.replace(/\s/g, ''), y = b.replace(/\s/g, '');
+        return vcLev(x, y) / Math.max(x.length, y.length);
+    }
+
+    // Sửa các lỗi nghe nhầm thường gặp (đã bỏ dấu): "nhớm kín" -> "nhom kinh"...
+    function vcFixHeard(n) {
+        return n
+            .replace(/\b(nho|nhon|nham|nhum|nhoom|nhu|lom|nhom)\s+(kinh|kin|king|kim|kinhh|khinh)\b/g, 'nhom kinh')
+            .replace(/\b(lang|nan|lan)\s+(can|cang)\b/g, 'lan can')
+            .replace(/\b(bach|vac|vat|vach)\s+(kinh|kin|king)\b/g, 'vach kinh')
+            .trim();
+    }
+
+    function vcBestFuzzyOption(selectEl, normTarget) {
+        if (!selectEl || !normTarget || normTarget.length < 3) return null;
+        let best = null, bestScore = 0.3;
+        Array.from(selectEl.options).forEach(o => {
+            if (!o.value) return;
+            const sc = vcFuzzyScore(vcNorm(o.textContent || o.value), normTarget);
+            if (sc < bestScore) { best = o; bestScore = sc; }
+        });
+        return best;
+    }
+
     function vcSelectOptionByText(selectEl, normTarget) {
         if (!selectEl) return null;
         const opts = Array.from(selectEl.options);
@@ -6303,12 +6402,41 @@
             const nt = vcNorm(o.textContent || o.value);
             return nt && (nt === normTarget || nt.includes(normTarget));
         });
-        if (found) {
-            selectEl.value = found.value;
+        const hit = found || vcBestFuzzyOption(selectEl, normTarget);
+        if (hit) {
+            selectEl.value = hit.value;
             selectEl.dispatchEvent(new Event('change', { bubbles: true }));
-            return found.textContent || found.value;
+            return hit.textContent || hit.value;
         }
         return null;
+    }
+
+    // Nói thẳng tên hạng mục ("nhôm kính", "lan can", "vách kính phòng tắm") không cần nói "hạng mục"
+    function vcTryCategory(n, rawTranscript, activeTab) {
+        const term = n.replace(/^(chon|bam|mo|hang muc|cong tac)\s+/, '').replace(/^hang muc\s+/, '').trim();
+        if (!term || term.split(' ').length > 6) return false;
+        let select = null;
+        if (activeTab === 'viewNhanLuc') select = document.getElementById('nlSelectHangMuc');
+        else if (activeTab === 'viewBaoCao') select = document.getElementById('psHangMuc');
+        else if (activeTab === 'viewDefect' && !document.getElementById('dfModal')?.hidden) select = document.querySelector('#dfForm select[name="category"]');
+        if (select && !select.disabled) {
+            const picked = vcSelectOptionByText(select, term);
+            if (picked) { vcShowToast(`"${rawTranscript}"`, `Đã chọn hạng mục: ${picked}`, 'ok'); return true; }
+            return false;
+        }
+        if (activeTab === 'viewNhaThauBaoCao' && typeof CONTRACTOR_BY_CATEGORY !== 'undefined') {
+            const cSel = document.getElementById('ntbcContractorSelect');
+            if (!cSel || cSel.disabled) return false;
+            let bestKey = '', bestScore = 0.3;
+            Object.keys(CONTRACTOR_BY_CATEGORY).forEach(key => { const sc = vcFuzzyScore(vcNorm(key), term); if (sc < bestScore) { bestKey = key; bestScore = sc; } });
+            if (!bestKey) return false;
+            const tower = ntbcState.tower || document.getElementById('ntbcTowerSelect')?.value || '';
+            const contractor = CONTRACTOR_BY_CATEGORY[bestKey].byTower?.[tower] || '';
+            if (!tower) { vcShowToast(`"${rawTranscript}"`, `Hạng mục ${bestKey}: hãy chọn tháp trước (vd: "tháp B2")`, 'error'); return false; }
+            const picked = contractor && vcSelectOptionByText(cSel, vcNorm(contractor));
+            if (picked) { vcShowToast(`"${rawTranscript}"`, `Hạng mục ${bestKey} (${tower}) → nhà thầu ${picked}`, 'ok'); return true; }
+        }
+        return false;
     }
 
     function vcSetFieldValue(element, value) {
@@ -6469,7 +6597,7 @@
     }
 
     function vcDispatch(rawTranscript) {
-        const n = vcNorm(rawTranscript);
+        const n = vcFixHeard(vcNorm(rawTranscript));
         if (!n) return false;
         const activeTab = vcGetActiveTabId();
 
@@ -6689,13 +6817,26 @@
                     const taskLabel = np.replace(/^\d+\s+/, '').trim();
                     return taskCommand && np && (np.includes(taskCommand) || taskCommand.includes(taskLabel));
                 });
-                if (matchedPill) {
+                let fuzzyPill = null;
+                if (!matchedPill && taskCommand.length >= 3) {
+                    let bestScore = 0.3;
+                    pills.forEach(p => {
+                        const label = vcNorm(p.innerText.replace(/\b(ON|OFF)\b/g, '')).replace(/^\d+\s+/, '').trim();
+                        const sc = vcFuzzyScore(label, taskCommand);
+                        if (sc < bestScore) { fuzzyPill = p; bestScore = sc; }
+                    });
+                }
+                const pickPill = matchedPill || fuzzyPill;
+                if (pickPill) {
+                    const matchedPill = pickPill;
                     if (!matchedPill.disabled) matchedPill.click();
                     vcShowToast(`"${rawTranscript}"`, `Đã chọn công tác: ${matchedPill.innerText.replace(/\b(ON|OFF)\b/g, '').trim()}`, 'ok');
                     return true;
                 }
             }
         }
+
+        if (vcTryCategory(n, rawTranscript, activeTab)) return true;
 
         if (activeTab === 'viewNhanLuc') {
             const ctSel = document.getElementById('nlSelectCongTac');
@@ -6735,7 +6876,7 @@
             }
         }
 
-        vcShowToast(`"${rawTranscript}"`, 'Chưa khớp lệnh nào (thử: mở tab nhà thầu, tháp A, tầng 12, dừng nghe)', 'error');
+        vcShowToast(`"${rawTranscript}"`, 'Chưa khớp lệnh nào (thử: mở tab nhà thầu, tháp A, tầng 12, nhôm kính, dừng nghe)', 'error');
         return false;
     }
 
@@ -6759,22 +6900,32 @@
             vcRecognition.lang = 'vi-VN';
             vcRecognition.continuous = false;
             vcRecognition.interimResults = true;
-            vcRecognition.maxAlternatives = 1;
+            vcRecognition.maxAlternatives = 5;
 
             vcRecognition.onresult = (event) => {
                 let finalText = '';
                 let interimText = '';
+                const finals = [];
                 for (let i = event.resultIndex; i < event.results.length; i++) {
                     const res = event.results[i];
-                    if (res.isFinal) finalText += res[0].transcript;
-                    else interimText += res[0].transcript;
+                    if (res.isFinal) {
+                        finalText += res[0].transcript;
+                        finals.push(Array.from(res).map(a => String(a.transcript || '').trim()).filter(Boolean));
+                    } else interimText += res[0].transcript;
                 }
                 if (interimText) {
                     vcShowToast(`Đang nghe: "${interimText.trim()}"`, 'Đợi dứt câu để thực hiện...', 'listening');
                 }
-                if (finalText.trim()) {
-                    vcDispatch(finalText.trim());
-                }
+                // Thử lần lượt các phương án nghe được, lấy phương án đầu tiên khớp lệnh
+                finals.forEach(alts => {
+                    let done = false;
+                    vcQuiet = true;
+                    for (const alt of alts) {
+                        try { if (vcDispatch(alt)) { done = true; break; } } catch (err) { console.error(err); }
+                    }
+                    vcQuiet = false;
+                    if (!done && alts[0]) vcDispatch(alts[0]);
+                });
             };
 
             vcRecognition.onerror = (event) => {
@@ -6805,7 +6956,7 @@
                             vcUpdateBtnUI();
                             vcShowToast('Không thể tiếp tục lắng nghe', error.message || 'Hãy bấm nút Nói để thử lại.', 'error', 5000);
                         }
-                    }, 200);
+                    }, 60);
                 } else {
                     vcUpdateBtnUI();
                 }
