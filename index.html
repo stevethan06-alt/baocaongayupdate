@@ -7240,7 +7240,19 @@
                     const dpad = document.getElementById(`${mapPrefix}Dpad`);
                     const btn = dpad?.querySelector(`[data-dir="${dir}"]`);
                     if (btn && !btn.disabled) {
-                        for (let i = 0; i < repeatCount; i++) btn.click();
+                        // D-pad được bind bằng pointerdown (không phải click), vì vậy
+                        // btn.click() không kích hoạt pan. Phát đúng chuỗi pointer event
+                        // để dùng chung logic kéo mặt bằng cho cả thao tác tay và giọng nói.
+                        for (let i = 0; i < repeatCount; i++) {
+                            btn.dispatchEvent(new PointerEvent('pointerdown', {
+                                bubbles: true, cancelable: true, pointerId: 1,
+                                pointerType: 'mouse', isPrimary: true, button: 0
+                            }));
+                            btn.dispatchEvent(new PointerEvent('pointerup', {
+                                bubbles: true, cancelable: true, pointerId: 1,
+                                pointerType: 'mouse', isPrimary: true, button: 0
+                            }));
+                        }
                         actions.push(`Di chuyển ${dirMatch[1]}${repeatCount > 1 ? ` ×${repeatCount}` : ''}`);
                     }
                 } else if (/\bvua man\b|\bcan giua\b|\breset zoom\b/.test(t)) {
