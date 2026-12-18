@@ -6288,6 +6288,22 @@
         'sau': 6, 'bay': 7, 'tam': 8, 'chin': 9, 'muoi': 10
     };
     let vcRecognition = null;
+    let vcLastHeard = { n: '', t: 0 };
+    let vcInterimTimer = null, vcInterimLast = '';
+    const VC_FILLERS = new Set(['a', 'a a', 'u', 'um', 'uh', 'o', 'oi', 'u m', 'e', 'em', 'da', 'vang', 'u a', 'o o', 'hm', 'hmm', 'ha', 'ho', 'hu', 'ua', 'oh', 'ah', 'ok', 'alo', 'a lo']);
+    // Lọc nhiễu: bỏ tiếng ừ/à, câu quá ngắn/quá dài, độ tin cậy thấp, và câu lặp liền nhau
+    function vcIsNoise(alts) {
+        const best = alts[0];
+        if (!best || !best.text) return true;
+        const n = vcNorm(best.text);
+        if (n.length < 3 || VC_FILLERS.has(n)) return true;
+        if (n.split(' ').length > 40) return true;
+        if (best.confidence > 0 && best.confidence < 0.45) return true;
+        const now = Date.now();
+        if (n === vcLastHeard.n && now - vcLastHeard.t < 1500) return true;
+        vcLastHeard = { n, t: now };
+        return false;
+    }
     let vcQuiet = false; // true khi đang thử các phương án nhận diện: không hiện toast lỗi
     let vcListening = false;
     let vcHideTimer = null;
@@ -6385,7 +6401,7 @@
     }
 
     function vcBestFuzzyOption(selectEl, normTarget) {
-        if (!selectEl || !normTarget || normTarget.length < 3) return null;
+        if (!selectEl || !normTarget || normTarget.length < 4) return null;
         let best = null, bestScore = 0.3;
         Array.from(selectEl.options).forEach(o => {
             if (!o.value) return;
@@ -6818,7 +6834,7 @@
                     return taskCommand && np && (np.includes(taskCommand) || taskCommand.includes(taskLabel));
                 });
                 let fuzzyPill = null;
-                if (!matchedPill && taskCommand.length >= 3) {
+                if (!matchedPill && taskCommand.length >= 4) {
                     let bestScore = 0.3;
                     pills.forEach(p => {
                         const label = vcNorm(p.innerText.replace(/\b(ON|OFF)\b/g, '')).replace(/^\d+\s+/, '').trim();
@@ -6880,6 +6896,11 @@
         return false;
     }
 
+    function vcHideNoiseToast() {
+        const toast = document.getElementById('vcToast');
+        if (toast && vcListening) vcShowToast('Đang lắng nghe (vi-VN)...', 'Đã bỏ qua tiếng nhiễu.', 'listening');
+    }
+
     function vcUpdateBtnUI() {
         const btn = document.getElementById('vcToggleBtn');
         if (!btn) return;
@@ -6910,21 +6931,30 @@
                     const res = event.results[i];
                     if (res.isFinal) {
                         finalText += res[0].transcript;
-                        finals.push(Array.from(res).map(a => String(a.transcript || '').trim()).filter(Boolean));
+                        finals.push(Array.from(res).map(a => ({ text: String(a.transcript || '').trim(), confidence: a.confidence || 0 })).filter(a => a.text));
                     } else interimText += res[0].transcript;
                 }
                 if (interimText) {
                     vcShowToast(`Đang nghe: "${interimText.trim()}"`, 'Đợi dứt câu để thực hiện...', 'listening');
+                    // Chữ nhận diện đã ổn định ~0.6s thì chốt câu ngay, không chờ trình duyệt phát hiện hết tiếng
+                    const cur = interimText.trim();
+                    if (cur !== vcInterimLast) {
+                        vcInterimLast = cur;
+                        clearTimeout(vcInterimTimer);
+                        vcInterimTimer = setTimeout(() => { try { if (vcListening) vcRecognition.stop(); } catch (e) {} }, 600);
+                    }
                 }
                 // Thử lần lượt các phương án nghe được, lấy phương án đầu tiên khớp lệnh
+                if (finals.length) { clearTimeout(vcInterimTimer); vcInterimLast = ''; }
                 finals.forEach(alts => {
+                    if (vcIsNoise(alts)) { if (!vcQuiet) vcHideNoiseToast(); return; }
                     let done = false;
                     vcQuiet = true;
                     for (const alt of alts) {
-                        try { if (vcDispatch(alt)) { done = true; break; } } catch (err) { console.error(err); }
+                        try { if (vcDispatch(alt.text)) { done = true; break; } } catch (err) { console.error(err); }
                     }
                     vcQuiet = false;
-                    if (!done && alts[0]) vcDispatch(alts[0]);
+                    if (!done && alts[0]) vcDispatch(alts[0].text);
                 });
             };
 
@@ -6956,7 +6986,7 @@
                             vcUpdateBtnUI();
                             vcShowToast('Không thể tiếp tục lắng nghe', error.message || 'Hãy bấm nút Nói để thử lại.', 'error', 5000);
                         }
-                    }, 60);
+                    }, 10);
                 } else {
                     vcUpdateBtnUI();
                 }
