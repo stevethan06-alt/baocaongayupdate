@@ -7215,54 +7215,18 @@
                 if (/\bgui\b|\bluu danh gia\b/.test(t)) clickIfExists('chtSendBtn', 'Gửi đánh giá CHT', actions);
             }
 
-            // 12. Điều hướng mặt bằng bằng giọng nói: hỗ trợ số lần lặp
-            const mapPrefix = targetTab === 'nhathaubaocao' ? 'ntbc' : (targetTab === 'defect' ? 'df' : null);
-            if (mapPrefix) {
-                const countMatch = t.match(/\b(\d+|mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi)\s*(?:lan)?\b/);
-                const countWords = {mot:1, hai:2, ba:3, bon:4, tu:4, nam:5, sau:6, bay:7, tam:8, chin:9, muoi:10};
-                const repeatCount = countMatch
-                    ? Math.max(1, Math.min(10, /^\d+$/.test(countMatch[1]) ? Number(countMatch[1]) : (countWords[countMatch[1]] || 1)))
-                    : 1;
-                const clickRepeated = (id, label) => {
-                    const el = document.getElementById(id);
-                    if (!el || el.disabled) return false;
-                    for (let i = 0; i < repeatCount; i++) el.click();
-                    actions.push(`${label}${repeatCount > 1 ? ` ×${repeatCount}` : ''}`);
-                    return true;
-                };
-                const dirMatch = t.match(/\b(tren|len|xuong|duoi|trai|phai)\b/);
-                const zoomIn = /\b(phong to|zoom in|to len|to)\b/.test(t);
-                const zoomOut = /\b(thu nho|zoom out|nho lai|nho)\b/.test(t);
-                if (zoomIn && !zoomOut) clickRepeated(`${mapPrefix}ZoomIn`, 'Phóng to');
-                else if (zoomOut) clickRepeated(`${mapPrefix}ZoomOut`, 'Thu nhỏ');
-                else if (dirMatch) {
-                    const dir = ({tren:'up', len:'up', xuong:'down', duoi:'down', trai:'left', phai:'right'})[dirMatch[1]];
-                    const dpad = document.getElementById(`${mapPrefix}Dpad`);
-                    const btn = dpad?.querySelector(`[data-dir="${dir}"]`);
-                    if (btn && !btn.disabled) {
-                        // D-pad được bind bằng pointerdown (không phải click), vì vậy
-                        // btn.click() không kích hoạt pan. Phát đúng chuỗi pointer event
-                        // để dùng chung logic kéo mặt bằng cho cả thao tác tay và giọng nói.
-                        for (let i = 0; i < repeatCount; i++) {
-                            btn.dispatchEvent(new PointerEvent('pointerdown', {
-                                bubbles: true, cancelable: true, pointerId: 1,
-                                pointerType: 'mouse', isPrimary: true, button: 0
-                            }));
-                            btn.dispatchEvent(new PointerEvent('pointerup', {
-                                bubbles: true, cancelable: true, pointerId: 1,
-                                pointerType: 'mouse', isPrimary: true, button: 0
-                            }));
-                        }
-                        actions.push(`Di chuyển ${dirMatch[1]}${repeatCount > 1 ? ` ×${repeatCount}` : ''}`);
-                    }
-                } else if (/\bvua man\b|\bcan giua\b|\breset zoom\b/.test(t)) {
-                    clickRepeated(`${mapPrefix}ZoomFit`, 'Vừa màn hình');
-                } else if (/\bdat lai\b|\bxoay mat bang\b|\bquay mat bang\b/.test(t)) {
-                    if (targetTab !== 'defect') clickRepeated(`${mapPrefix}ZoomRotate`, 'Đặt lại / xoay mặt bằng');
-                } else if (/\bkhoa mat bang\b|\bkhoa khung\b|\bmo khoa\b/.test(t)) {
-                    clickRepeated(`${mapPrefix}LockVpBtn`, 'Đổi khoá mặt bằng');
-                }
+            // 12. Phóng to / Thu nhỏ / Vừa màn hình (dùng chung)
+            if (/\bphong to\b|\bzoom in\b|\bto len\b/.test(t)) {
+                if (targetTab === 'nhathaubaocao') clickIfExists('ntbcZoomIn', 'Phóng to', actions);
+                else if (targetTab === 'defect') clickIfExists('dfZoomIn', 'Phóng to', actions);
+            } else if (/\bthu nho\b|\bzoom out\b|\bnho lai\b/.test(t) && !/\bthoat full\b/.test(t)) {
+                if (targetTab === 'nhathaubaocao') clickIfExists('ntbcZoomOut', 'Thu nhỏ', actions);
+                else if (targetTab === 'defect') clickIfExists('dfZoomOut', 'Thu nhỏ', actions);
+            } else if (/\bvua man\b|\bcan giua\b|\breset zoom\b/.test(t)) {
+                if (targetTab === 'nhathaubaocao' && typeof ntbcFitView === 'function') { ntbcFitView(); actions.push('Vừa màn hình'); }
+                else if (targetTab === 'defect' && typeof dfFitView === 'function') { dfFitView(); actions.push('Vừa màn hình'); }
             }
+
             if (isInterim && !actions.length) return false;
             showToast(
                 `🗣️ "${rawText}"`,
@@ -7297,7 +7261,7 @@
                 networkRetryCount = 0;
                 toggleBtn.classList.add('listening');
                 toggleBtn.textContent = '🔴 Đang nghe';
-                showToast('Đang lắng nghe (vi-VN)...', 'Ví dụ: "mở nhà thầu", "phóng to 2 lần", "nhỏ 3", "trái 2", "xuống 3", "vừa màn hình", "dừng nghe"', 'listen');
+                showToast('Đang lắng nghe (vi-VN)...', 'Ví dụ: "hương gia tuệ", "lắp đặt không phụ", "tháp B2 tầng 12", "xuất pdf", "dừng nghe"', 'listen');
             };
 
             const INTERIM_STABLE_MS = 350;
