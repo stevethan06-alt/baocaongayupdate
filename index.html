@@ -98,6 +98,135 @@
             background: var(--hover-color);
         }
 
+
+        /* ================= STYLES CHO ĐIỀU KHIỂN CỬ CHỈ CAMERA (XY + Z) ================= */
+        .gc-toggle-btn {
+            background: var(--card-soft);
+            border: 1px solid var(--border-color);
+            color: var(--text-strong);
+            padding: 8px 14px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+        .gc-toggle-btn:hover {
+            background: var(--hover-color);
+            border-color: var(--accent-color);
+        }
+        .gc-toggle-btn.active {
+            background: #0284c7;
+            border-color: #38bdf8;
+            color: #ffffff;
+            animation: gcPulse 1.5s infinite;
+        }
+        @keyframes gcPulse {
+            0% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.55); }
+            70% { box-shadow: 0 0 0 10px rgba(2, 132, 199, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0); }
+        }
+        #gcCursor {
+            position: fixed;
+            left: 0; top: 0;
+            width: 28px; height: 28px;
+            margin-left: -14px; margin-top: -14px;
+            border-radius: 999px;
+            border: 2.5px solid #38bdf8;
+            background: rgba(2, 132, 199, 0.22);
+            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18);
+            pointer-events: none;
+            z-index: 99999;
+            display: none;
+            transform: translate3d(-100px, -100px, 0);
+            transition: border-color 0.12s ease, background 0.12s ease;
+        }
+        #gcCursor.tapping {
+            border-color: #22c55e;
+            background: rgba(34, 197, 94, 0.35);
+            transform: translate3d(var(--gc-x, -100px), var(--gc-y, -100px), 0) scale(1.45);
+        }
+        .gc-ripple {
+            position: fixed;
+            width: 46px; height: 46px;
+            margin-left: -23px; margin-top: -23px;
+            border-radius: 999px;
+            border: 3px solid #22c55e;
+            pointer-events: none;
+            z-index: 99998;
+            animation: gcRippleAnim 0.55s ease-out forwards;
+        }
+        @keyframes gcRippleAnim {
+            0% { transform: scale(0.4); opacity: 0.95; }
+            100% { transform: scale(1.9); opacity: 0; }
+        }
+        #gcHud {
+            position: fixed;
+            right: 16px; bottom: 16px;
+            width: 248px;
+            background: rgba(15, 23, 42, 0.92);
+            color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            border-radius: 12px;
+            padding: 8px;
+            z-index: 99997;
+            display: none;
+            box-shadow: 0 10px 28px rgba(0,0,0,0.35);
+            backdrop-filter: blur(8px);
+            font-size: 12px;
+        }
+        #gcHud.visible { display: block; }
+        .gc-hud-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+        .gc-hud-canvas-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #020617;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+        }
+        #gcPreviewCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .gc-hud-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+            color: #cbd5e1;
+            font-size: 11px;
+        }
+        .gc-hud-controls {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .gc-hud-btn {
+            flex: 1;
+            background: rgba(30, 41, 59, 0.9);
+            color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            border-radius: 6px;
+            padding: 4px 6px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .gc-hud-btn:hover { background: rgba(51, 65, 85, 0.95); }
+
         /* ================= STYLES CHO ĐIỀU KHIỂN GIỌNG NÓI ================= */
         .vc-toggle-btn {
             background: var(--card-soft);
@@ -742,17 +871,14 @@
         }
 
         .df-zoom-controls button {
-            min-width: 72px;
-            width: auto;
-            height: 38px;
-            padding: 0 10px;
+            width: 40px;
+            height: 40px;
             border-radius: 8px;
             border: 1px solid var(--border-color);
             background: var(--card-bg);
             color: var(--text-strong);
-            font-size: 12.5px;
+            font-size: 18px;
             font-weight: 700;
-            white-space: nowrap;
             cursor: pointer;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
         }
@@ -1288,12 +1414,10 @@
                 gap: 6px;
             }
             .df-zoom-controls button {
-                min-width: 76px;
-                width: auto;
-                height: 40px;
-                padding: 0 10px;
-                border-radius: 10px;
-                font-size: 12.5px;
+                width: 44px;
+                height: 44px;
+                border-radius: 12px;
+                font-size: 20px;
             }
             .df-plan-stats {
                 left: 10px;
@@ -2554,27 +2678,26 @@
         }
         .vp-dpad {
             position: absolute;
-            right: 98px;
+            right: 64px;
             bottom: 14px;
             z-index: 11;
             display: grid;
-            grid-template-columns: repeat(3, 48px);
-            grid-template-rows: repeat(3, 36px);
+            grid-template-columns: repeat(3, 34px);
+            grid-template-rows: repeat(3, 34px);
             gap: 4px;
             pointer-events: none;
         }
         .vp-dpad button {
             pointer-events: auto;
-            width: 48px;
-            height: 36px;
-            padding: 0 4px;
+            width: 34px;
+            height: 34px;
+            padding: 0;
             border-radius: 8px;
             border: 1px solid var(--border-color);
             background: rgba(17, 29, 40, 0.88);
             color: #f8fafc;
-            font-size: 12px;
+            font-size: 14px;
             font-weight: 800;
-            white-space: nowrap;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
@@ -2607,15 +2730,15 @@
         }
         @media (max-width: 820px) {
             .vp-dpad {
-                right: 96px;
+                right: 62px;
                 bottom: 44px;
-                grid-template-columns: repeat(3, 48px);
+                grid-template-columns: repeat(3, 38px);
                 grid-template-rows: repeat(3, 38px);
             }
             .vp-dpad button {
-                width: 48px;
+                width: 38px;
                 height: 38px;
-                font-size: 12px;
+                font-size: 15px;
             }
         }
     </style>
@@ -2653,6 +2776,7 @@
             <button type="button" class="ft-btn" id="fontReset" title="Về mặc định">↺</button>
         </div>
         <button id="vcToggleBtn" class="vc-toggle-btn" type="button" title="Điều khiển bằng giọng nói tiếng Việt (vi-VN)">🎤 Nói</button>
+        <button id="gcToggleBtn" class="gc-toggle-btn" type="button" title="Điều khiển cử chỉ bằng camera (XY dịch chuyển mặt bằng, Z bấm/ghim)">🖐️ Cử chỉ</button>
         <button id="themeToggle" class="theme-toggle" type="button">🌙 Chế độ tối</button>
     </div>
 </div>
@@ -2991,17 +3115,17 @@
         <div id="dfPlanEmpty" class="df-empty">Chưa có mặt bằng. Bấm “+ Tải mặt bằng (Ảnh / PDF)” để tải bản vẽ lên.</div>
         <div id="dfPinHint" class="df-hint" hidden>Chạm hoặc click vào vị trí có lỗi trên mặt bằng</div>
         <div id="dfDpad" class="vp-dpad" aria-label="Điều hướng mặt bằng">
-            <button type="button" class="dpad-up" data-dir="up" title="Di chuyển lên">Trên</button>
-            <button type="button" class="dpad-left" data-dir="left" title="Di chuyển trái">Trái</button>
-            <button type="button" class="dpad-right" data-dir="right" title="Di chuyển phải">Phải</button>
-            <button type="button" class="dpad-down" data-dir="down" title="Di chuyển xuống">Dưới</button>
+            <button type="button" class="dpad-up" data-dir="up" title="Di chuyển lên">▲</button>
+            <button type="button" class="dpad-left" data-dir="left" title="Di chuyển trái">◄</button>
+            <button type="button" class="dpad-right" data-dir="right" title="Di chuyển phải">►</button>
+            <button type="button" class="dpad-down" data-dir="down" title="Di chuyển xuống">▼</button>
         </div>
         <div class="df-zoom-controls">
-            <button type="button" id="dfZoomIn" title="Phóng to">To</button>
-            <button type="button" id="dfZoomOut" title="Thu nhỏ">Nhỏ</button>
-            <button type="button" id="dfZoomFit" title="Vừa màn hình">Vừa</button>
-            <button type="button" id="dfZoomRotate" title="Đặt lại / xoay mặt bằng 90°">Đặt lại</button>
-            <button type="button" id="dfLockVpBtn" class="vp-lock-btn" title="Khoá / mở khoá kéo & zoom mặt bằng" aria-pressed="false">Mở khóa</button>
+            <button type="button" id="dfZoomIn" title="Phóng to">+</button>
+            <button type="button" id="dfZoomOut" title="Thu nhỏ">−</button>
+            <button type="button" id="dfZoomFit" title="Vừa màn hình">⤢</button>
+            <button type="button" id="dfZoomRotate" title="Xoay mặt bằng 90°">↻</button>
+            <button type="button" id="dfLockVpBtn" class="vp-lock-btn" title="Khoá / mở khoá kéo & zoom mặt bằng" aria-pressed="false">🔓</button>
         </div>
         <div id="dfPlanStats" class="df-plan-stats"></div>
     </div>
@@ -3100,17 +3224,17 @@
         </div>
         <div id="ntbcEmpty" class="df-empty">Chưa có mặt bằng. Hãy đồng bộ mặt bằng từ tab Defect hoặc liên hệ Admin để tải mặt bằng lên.</div>
         <div id="ntbcDpad" class="vp-dpad" aria-label="Điều hướng mặt bằng">
-            <button type="button" class="dpad-up" data-dir="up" title="Di chuyển lên">Trên</button>
-            <button type="button" class="dpad-left" data-dir="left" title="Di chuyển trái">Trái</button>
-            <button type="button" class="dpad-right" data-dir="right" title="Di chuyển phải">Phải</button>
-            <button type="button" class="dpad-down" data-dir="down" title="Di chuyển xuống">Dưới</button>
+            <button type="button" class="dpad-up" data-dir="up" title="Di chuyển lên">▲</button>
+            <button type="button" class="dpad-left" data-dir="left" title="Di chuyển trái">◄</button>
+            <button type="button" class="dpad-right" data-dir="right" title="Di chuyển phải">►</button>
+            <button type="button" class="dpad-down" data-dir="down" title="Di chuyển xuống">▼</button>
         </div>
         <div class="df-zoom-controls">
-            <button type="button" id="ntbcZoomIn" title="Phóng to">To</button>
-            <button type="button" id="ntbcZoomOut" title="Thu nhỏ">Nhỏ</button>
-            <button type="button" id="ntbcZoomFit" title="Vừa màn hình">Vừa</button>
-            <button type="button" id="ntbcZoomRotate" title="Đặt lại / xoay mặt bằng 90°">Đặt lại</button>
-            <button type="button" id="ntbcLockVpBtn" class="vp-lock-btn" title="Khoá / mở khoá kéo & zoom mặt bằng" aria-pressed="false">Mở khóa</button>
+            <button type="button" id="ntbcZoomIn" title="Phóng to">+</button>
+            <button type="button" id="ntbcZoomOut" title="Thu nhỏ">−</button>
+            <button type="button" id="ntbcZoomFit" title="Vừa màn hình">⤢</button>
+            <button type="button" id="ntbcZoomRotate" title="Xoay mặt bằng 90°">↻</button>
+            <button type="button" id="ntbcLockVpBtn" class="vp-lock-btn" title="Khoá / mở khoá kéo & zoom mặt bằng" aria-pressed="false">🔓</button>
         </div>
         <div id="ntbcPlanStats" class="df-plan-stats"></div>
     </div>
@@ -3439,7 +3563,7 @@
         return formatDate(dateStr) === getTodayString();
     }
 
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxrchHBdLOyxxAKQz0GmfH0xZQ11uClA7ISjO4_Ojo2yTiiZ7BwsoLTIjEiRA9LCtXf/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwlZW8VLEyPDn1uRIkIQF7Xg4kfsYS2Ueu-nGaMFrWLRg63tXzDOOFJMuFej9pP-oE/exec";
 
     const database = {
         "Khối Đế": [
@@ -5746,7 +5870,7 @@
             const btn = e.currentTarget;
             btn.classList.toggle('locked', dfVpLocked);
             btn.setAttribute('aria-pressed', String(dfVpLocked));
-            btn.textContent = dfVpLocked ? 'Khóa' : 'Mở khóa';
+            btn.textContent = dfVpLocked ? '🔒' : '🔓';
             btn.title = dfVpLocked ? 'Đã khoá viewport (bấm để mở khoá)' : 'Khoá / mở khoá kéo & zoom mặt bằng';
             vp.classList.toggle('vp-locked', dfVpLocked);
         });
@@ -6684,7 +6808,7 @@
             const btn = e.currentTarget;
             btn.classList.toggle('locked', ntbcVpLocked);
             btn.setAttribute('aria-pressed', String(ntbcVpLocked));
-            btn.textContent = ntbcVpLocked ? 'Khóa' : 'Mở khóa';
+            btn.textContent = ntbcVpLocked ? '🔒' : '🔓';
             btn.title = ntbcVpLocked ? 'Đã khoá viewport (bấm để mở khoá)' : 'Khoá / mở khoá kéo & zoom mặt bằng';
             vp.classList.toggle('vp-locked', ntbcVpLocked);
         });
@@ -6693,7 +6817,7 @@
         ntbcRenderAll();
     }
 
-    /* ================= MODULE ĐIỀU KHIỂN GIỌNG NÓI TIẾNG VIỆT (vi-VN) — BẢN V3 TỐI ƯU FUZZY & ĐẦY ĐỦ THAO TÁC ================= */
+    /* ================= MODULE ĐIỀU KHIỂN GIỌNG NÓI TIẾNG VIỆT (vi-VN) — BẢN TỐI ƯU TOÀN DIỆN ================= */
     function initVoiceControl() {
         const toggleBtn = document.getElementById('vcToggleBtn');
         const toast = document.getElementById('vcToast');
@@ -6713,80 +6837,6 @@
             .toLowerCase()
             .replace(/[^a-z0-9\s]/g, ' ')
             .replace(/\s+/g, ' ').trim();
-
-        // Chuẩn hoá âm gần giống khi Google Speech nhận diện tiếng Việt bị lệch
-        const phoneticNorm = s => norm(s)
-            .replace(/\bkhong\s+phu\b/g, 'khung phu')
-            .replace(/\bkhung\s+fu\b/g, 'khung phu')
-            .replace(/\bkhung\s+phung\b/g, 'khung phu')
-            .replace(/\bhuong\s+gia\s+tue\b/g, 'hung gia tue')
-            .replace(/\bhung\s+gia\s+tuy\b/g, 'hung gia tue')
-            .replace(/\bhung\s+gia\s+thue\b/g, 'hung gia tue')
-            .replace(/\bban\s+viec\b/g, 'ban viet')
-            .replace(/\bviec\s+anh\b/g, 'viet anh')
-            .replace(/\bnhat\s+hoa\b/g, 'nhat khoa')
-            .replace(/\bthai\s+long\b/g, 'thai long')
-            .replace(/\bri\s*con(?:s)?\b/g, 'ricons')
-            .replace(/\bsi\s*li\s*co(?:n|ne|l)\b/g, 'silicone')
-            .replace(/\bsilicone?\b/g, 'silicone')
-            .replace(/\bdi\s*phec\b|\bde\s*fec\b|\bdifect\b/g, 'defect')
-            .replace(/\bbom\s+vua\b/g, 'bom vua')
-            .replace(/\bkhoan\s+cay\s+ti\b/g, 'khoan cay ty')
-            .replace(/\blap\s+tr\b/g, 'lap tru')
-            .replace(/\bfiu\b|\bphiu\b/g, 'fill');
-
-        const levenshtein = (a, b) => {
-            const m = a.length, n = b.length;
-            if (!m) return n;
-            if (!n) return m;
-            const dp = new Array(n + 1);
-            for (let j = 0; j <= n; j++) dp[j] = j;
-            for (let i = 1; i <= m; i++) {
-                let prev = dp[0];
-                dp[0] = i;
-                for (let j = 1; j <= n; j++) {
-                    const tmp = dp[j];
-                    dp[j] = a[i - 1] === b[j - 1]
-                        ? prev
-                        : 1 + Math.min(prev, dp[j], dp[j - 1]);
-                    prev = tmp;
-                }
-            }
-            return dp[n];
-        };
-
-        const strSimilarity = (a, b) => {
-            if (!a || !b) return 0;
-            if (a === b) return 1;
-            const maxLen = Math.max(a.length, b.length);
-            return Math.max(0, 1 - levenshtein(a, b) / maxLen);
-        };
-
-        // Tìm cụm từ khớp gần đúng nhất bằng cửa sổ trượt theo từ (sliding window)
-        const fuzzyMatchPhrase = (text, targetPhrase, minScore = 0.72) => {
-            const ht = phoneticNorm(text);
-            const nt = phoneticNorm(targetPhrase);
-            if (!ht || !nt) return 0;
-            if (ht.includes(nt)) return 1.0;
-
-            const hTokens = ht.split(' ');
-            const tTokens = nt.split(' ');
-            if (hTokens.length < Math.max(1, tTokens.length - 1)) {
-                return strSimilarity(ht, nt) >= minScore ? strSimilarity(ht, nt) : 0;
-            }
-
-            let best = 0;
-            const minW = Math.max(1, tTokens.length - 1);
-            const maxW = Math.min(hTokens.length, tTokens.length + 1);
-            for (let w = minW; w <= maxW; w++) {
-                for (let i = 0; i <= hTokens.length - w; i++) {
-                    const win = hTokens.slice(i, i + w).join(' ');
-                    const sc = strSimilarity(win, nt);
-                    if (sc > best) best = sc;
-                }
-            }
-            return best >= minScore ? best : 0;
-        };
 
         const getActiveTab = () => {
             if (document.getElementById('viewNhaThauBaoCao')?.classList.contains('active')) return 'nhathaubaocao';
@@ -6844,9 +6894,9 @@
         };
 
         const parseSpokenFloor = t => {
-            const mNum = t.match(/\b(?:tang|lau|tan|floor)\s*(\d{1,2})\b/);
+            const mNum = t.match(/\b(?:tang|lau|floor)\s*(\d{1,2})\b/);
             if (mNum) return `Tầng ${Number(mNum[1])}`;
-            const mWord = t.match(/\b(?:tang|lau|tan)\s+((?:mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi)(?:\s+(?:muoi|mot|lam|hai|ba|bon|tu|nam|sau|bay|tam|chin)){0,2})\b/);
+            const mWord = t.match(/\b(?:tang|lau)\s+((?:mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi)(?:\s+(?:muoi|mot|lam|hai|ba|bon|tu|nam|sau|bay|tam|chin)){0,2})\b/);
             if (mWord) {
                 const n = parseVietnameseNumber(mWord[1]);
                 if (!Number.isNaN(n) && n >= 1 && n <= 40) return `Tầng ${n}`;
@@ -6863,86 +6913,20 @@
             return '';
         };
 
-        const CONTRACTOR_ALIASES = [
-            ['BẢN VIỆT', ['ban viet', 'ban viec', 'banh viet', 'ban việt']],
-            ['VIỆT ANH', ['viet anh', 'viec anh', 'viet anh', 'việt ánh']],
-            ['NHẬT KHOA', ['nhat khoa', 'nhat hoa', 'nhac khoa', 'nhất khoa']],
-            ['THÁI LONG', ['thai long', 'tai long', 'thai lòng']],
-            ['CAO TRUNG NGHĨA', ['cao trung nghia', 'trung nghia', 'cao trung']],
-            ['HƯNG GIA TUỆ', ['hung gia tue', 'huong gia tue', 'hung gia tuy', 'hung gia thue', 'gia tue', 'hung gia']],
-            ['RIC', ['ricons', 'ri con', 'ricon', 'ric']]
-        ];
-
         const findSpokenContractor = t => {
-            // 1. Khớp chính xác alias trước
-            for (const [name, keys] of CONTRACTOR_ALIASES) {
-                if (keys.some(k => new RegExp(`\\b${norm(k)}\\b`).test(phoneticNorm(t)))) return name;
+            const aliases = [
+                ['BẢN VIỆT', ['ban viet', 'ban viec']],
+                ['VIỆT ANH', ['viet anh', 'viec anh']],
+                ['NHẬT KHOA', ['nhat khoa', 'nhat hoa']],
+                ['THÁI LONG', ['thai long']],
+                ['CAO TRUNG NGHĨA', ['cao trung nghia', 'trung nghia']],
+                ['HƯNG GIA TUỆ', ['hung gia tue', 'gia tue', 'hung gia']],
+                ['RIC', ['ricons', 'ri con', 'ricon', 'ric']]
+            ];
+            for (const [name, keys] of aliases) {
+                if (keys.some(k => new RegExp(`\\b${k}\\b`).test(t))) return name;
             }
-            // 2. Khớp mờ (fuzzy) cho các lỗi nhận dạng âm tương tự
-            let bestName = '', bestScore = 0;
-            for (const [name, keys] of CONTRACTOR_ALIASES) {
-                const candidates = [name, ...keys];
-                for (const cand of candidates) {
-                    if (norm(cand).length < 4) continue;
-                    const sc = fuzzyMatchPhrase(t, cand, 0.76);
-                    if (sc > bestScore) {
-                        bestScore = sc;
-                        bestName = name;
-                    }
-                }
-            }
-            return bestName;
-        };
-
-        const TASK_ALIASES = [
-            { match: 'Lắp đặt khung phụ', keys: ['lap dat khung phu', 'lap dat khong phu', 'lap khung phu', 'khung phu', 'khong phu'] },
-            { match: 'Bơm vữa khung phụ', keys: ['bom vua khung phu', 'bom vua', 'bom khong phu', 'vua khung phu'] },
-            { match: 'Lắp đặt khung nhôm', keys: ['lap dat khung nhom', 'lap khung nhom', 'khung nhom'] },
-            { match: 'Lắp khung chính', keys: ['lap khung chinh', 'lap dat khung chinh', 'khung chinh'] },
-            { match: 'gắn Ron', keys: ['gan ron', 'lap ron', 'chay ron', 'gan ro'] },
-            { match: 'Lắp đặt phụ kiện', keys: ['lap dat phu kien', 'lap phu kien', 'phu kien'] },
-            { match: 'Bắn Silicone', keys: ['ban silicone', 'ban silicon', 'bom silicone', 'silicone', 'silicon'] },
-            { match: 'Vận chuyển vật tư', keys: ['van chuyen vat tu', 'chuyen vat tu', 'van chuyen'] },
-            { match: 'Khoan cấy ty', keys: ['khoan cay ty', 'khoan cay ti', 'cay ty', 'cay ti'] },
-            { match: 'Lắp trụ', keys: ['lap tru', 'dung tru', 'lap dat tru'] },
-            { match: 'fill lỗ chân trụ', keys: ['fill lo chan tru', 'lap lo chan tru', 'tram lo chan tru', 'lo chan tru'] },
-            { match: 'Lắp kính', keys: ['lap kinh', 'lap dat kinh', 'gan kinh'] },
-            { match: 'Lắp tay trụ', keys: ['lap tay tru', 'lap tay vin', 'tay tru', 'tay vin'] },
-            { match: 'Vệ sinh lan can', keys: ['ve sinh lan can'] },
-            { match: 'Vệ sinh', keys: ['ve sinh', 'don dep'] }
-        ];
-
-        const findBestTaskFuzzy = (t, tasks) => {
-            if (!tasks || !tasks.length) return null;
-
-            // 1. Theo số thứ tự công tác: "công tác 2", "số 3", "mục 1"
-            const mNum = t.match(/\b(?:cong tac|so|muc)\s*(\d{1,2})\b/);
-            if (mNum) {
-                const num = Number(mNum[1]);
-                const foundNum = tasks.find(x => x.num === num);
-                if (foundNum) return foundNum;
-            }
-
-            // 2. Khớp theo bảng bí danh âm tương tự trước
-            for (const entry of TASK_ALIASES) {
-                const scAlias = Math.max(...entry.keys.map(k => fuzzyMatchPhrase(t, k, 0.78)));
-                if (scAlias > 0) {
-                    const targetTask = tasks.find(x => fuzzyMatchPhrase(x.label, entry.match, 0.72) > 0);
-                    if (targetTask) return targetTask;
-                }
-            }
-
-            // 3. Khớp mờ trực tiếp với toàn bộ danh sách công tác hiện có
-            let bestTask = null, bestScore = 0;
-            for (const task of tasks) {
-                if (norm(task.label).length < 4) continue;
-                const sc = fuzzyMatchPhrase(t, task.label, 0.70);
-                if (sc > bestScore) {
-                    bestScore = sc;
-                    bestTask = task;
-                }
-            }
-            return bestTask;
+            return '';
         };
 
         const selectOptionByText = (selId, value) => {
@@ -6973,7 +6957,7 @@
 
         const executeVoiceCommand = (rawText, opts) => {
             const isInterim = !!(opts && opts.interim);
-            const t = phoneticNorm(rawText), actions = [];
+            const t = norm(rawText), actions = [];
             let tab = getActiveTab();
             if (!t) return false;
 
@@ -7031,7 +7015,7 @@
             let targetTab = tab;
             if (/\bnha thau\b/.test(t) && (/\bmo\b|\btab\b|\bbao cao\b|\bxem\b|\bchuyen\b|\bvao\b/.test(t) || t === 'nha thau')) {
                 targetTab = 'nhathaubaocao'; switchMainTab('nhathaubaocao'); actions.push('Mở tab Nhà Thầu Báo Cáo');
-            } else if (/\bdefect\b|\bghim loi\b|\bloi mat bang\b/.test(t)) {
+            } else if (/\bdefect\b|\bdi phec\b|\bde fec\b|\bghim loi\b|\bloi mat bang\b/.test(t)) {
                 targetTab = 'defect'; switchMainTab('defect'); actions.push('Mở tab Ghim Lỗi (Defect)');
             } else if (/\bnhan luc\b|\bquan ly nhan\b/.test(t)) {
                 targetTab = 'nhanluc'; switchMainTab('nhanluc'); actions.push('Mở tab Nhân Lực');
@@ -7067,7 +7051,7 @@
                 else if (targetTab === 'nhanluc') { if (selectOptionByText('nlSelectTang', spokenFloor)) actions.push(spokenFloor); }
             }
 
-            // 8. Lọc Nhà thầu (hỗ trợ fuzzy: "hương gia tuệ" -> HƯNG GIA TUỆ)
+            // 8. Lọc Nhà thầu
             if (/\btat ca nha thau\b|\bbo loc nha thau\b|\bmoi nha thau\b/.test(t)) {
                 if (targetTab === 'nhathaubaocao') {
                     const s = document.getElementById('ntbcFilterContractor');
@@ -7161,23 +7145,31 @@
                 if (/\bkhoa mat bang\b|\bkhoa khung\b|\bmo khoa\b/.test(t)) clickIfExists('ntbcLockVpBtn', 'Đổi khoá mặt bằng', actions);
                 if (/\b(?:chup anh|mo camera|camera)\b/.test(t)) clickIfExists('ntbcCamBtn', 'Mở Camera', actions);
 
+                // Lưu / Sửa / Xóa trong modal NTBC
                 if (/\bluu\b|\bcap nhat\b/.test(t) && isVisible(document.getElementById('ntbcEditSaveBtn'))) clickIfExists('ntbcEditSaveBtn', 'Lưu báo cáo', actions);
                 if (/\bxoa het ghim\b|\bxoa tat ca ghim\b/.test(t)) clickIfExists('ntbcClearPinsBtn', 'Xoá tất cả ghim', actions);
                 else if (/\bxoa da chon\b|\bxoa nhieu\b/.test(t)) clickIfExists('ntbcBulkDeleteBtn', 'Xoá ghim đã chọn', actions);
                 else if (/\bxoa\b/.test(t) && isVisible(document.getElementById('ntbcEditDeleteBtn'))) clickIfExists('ntbcEditDeleteBtn', 'Xoá báo cáo', actions);
 
-                // Chọn công tác thông minh (hỗ trợ fuzzy: "lắp đặt không phụ" -> "Lắp đặt khung phụ")
+                // Chọn công tác theo số hoặc tên gần đúng
                 if (typeof ntbcGetTasksForContractor === 'function' && typeof ntbcState !== 'undefined' && ntbcState.contractor) {
                     const tasks = ntbcGetTasksForContractor(ntbcState.contractor);
-                    const matchedTask = findBestTaskFuzzy(t, tasks);
-                    if (matchedTask) {
-                        if (typeof ntbcCanPin === 'function' && ntbcCanPin()) {
-                            ntbcState.activeTaskKey = matchedTask.label;
+                    const mNum = t.match(/\b(?:cong tac|so|muc)\s*(\d{1,2})\b/);
+                    if (mNum) {
+                        const num = Number(mNum[1]), found = tasks.find(x => x.num === num);
+                        if (found && typeof ntbcCanPin === 'function' && ntbcCanPin()) {
+                            ntbcState.activeTaskKey = found.label;
                             ntbcRenderTaskPills();
                             ntbcUpdateModeButtons();
-                            actions.push(`Công tác #${matchedTask.num || ''}: ${matchedTask.label}`);
-                        } else {
-                            actions.push(`Nhận công tác: ${matchedTask.label}`);
+                            actions.push(`Công tác #${num}: ${found.label}`);
+                        }
+                    } else {
+                        const foundByName = tasks.find(x => norm(x.label).length >= 5 && t.includes(norm(x.label)));
+                        if (foundByName && typeof ntbcCanPin === 'function' && ntbcCanPin()) {
+                            ntbcState.activeTaskKey = foundByName.label;
+                            ntbcRenderTaskPills();
+                            ntbcUpdateModeButtons();
+                            actions.push(`Công tác: ${foundByName.label}`);
                         }
                     }
                 }
@@ -7195,7 +7187,7 @@
                 else if (/\bmui ten\b/.test(t)) { dfSetTool('arrow'); actions.push('Công cụ Mũi tên'); }
                 else if (/\bhinh chu nhat\b|\bkhung vuong\b|\bve khung\b/.test(t)) { dfSetTool('rect'); actions.push('Công cụ Khung chữ nhật'); }
                 else if (/\bduong thang\b|\bke vach\b/.test(t)) { dfSetTool('line'); actions.push('Công cụ Đường thẳng'); }
-                else if (/\bghi chu\b|\bviet chu\b|\bthem chu\b/.test(t)) { dfSetTool('text'); actions.push('Công cụ Ghi chữ'); }
+                else if (/\bghi chu\b|\bghi chu\b|\bviet chu\b|\bthem chu\b/.test(t)) { dfSetTool('text'); actions.push('Công cụ Ghi chữ'); }
                 else if (/\bche do xem\b|\bchi xem\b|\bkeo mat bang\b/.test(t)) { dfSetTool('pan'); actions.push('Chế độ Xem/Kéo'); }
 
                 if (/\bxoay\b|\bquay mat bang\b/.test(t)) {
@@ -7210,12 +7202,12 @@
                 }
                 if (/\b(?:luu|dong loi|xac nhan)\b/.test(t) && isVisible(document.getElementById('dfSaveBtn'))) clickIfExists('dfSaveBtn', 'Lưu / Cập nhật Defect', actions);
                 if (/\bxoa defect\b|\bxoa loi\b|\bxoa\b/.test(t) && isVisible(document.getElementById('dfDeleteBtn'))) clickIfExists('dfDeleteBtn', 'Xoá Defect', actions);
-                if (/\bghim lai\b|\bdoi vi tri\b/.test(t) && isVisible(document.getElementById('dfRepinBtn'))) clickIfExists('dfRepinBtn', 'Ghim lại vị trí', actions);
+                if (/\bghim lai\b|\bdổi vi tri\b|\bdoi vi tri\b/.test(t) && isVisible(document.getElementById('dfRepinBtn'))) clickIfExists('dfRepinBtn', 'Ghim lại vị trí', actions);
             } else if (targetTab === 'danhgia_cht') {
                 if (/\bgui\b|\bluu danh gia\b/.test(t)) clickIfExists('chtSendBtn', 'Gửi đánh giá CHT', actions);
             }
 
-            // 12. Phóng to / Thu nhỏ / Vừa màn hình (dùng chung)
+            // 12. Phóng to / Thu nhỏ / Vừa màn hình (dùng chung cho Defect & Nhà Thầu Báo Cáo)
             if (/\bphong to\b|\bzoom in\b|\bto len\b/.test(t)) {
                 if (targetTab === 'nhathaubaocao') clickIfExists('ntbcZoomIn', 'Phóng to', actions);
                 else if (targetTab === 'defect') clickIfExists('dfZoomIn', 'Phóng to', actions);
@@ -7230,22 +7222,11 @@
             if (isInterim && !actions.length) return false;
             showToast(
                 `🗣️ "${rawText}"`,
-                actions.length ? `✅ ${actions.join(' · ')}` : 'Chưa khớp lệnh. Thử: "hương gia tuệ", "lắp đặt không phụ", "tháp B2 tầng 12", "xuất pdf", "dừng nghe".',
+                actions.length ? `✅ ${actions.join(' · ')}` : 'Chưa khớp lệnh. Thử: "mở defect", "tháp B2 tầng 12", "lọc Việt Anh", "hôm nay", "xuất pdf", "dừng nghe".',
                 actions.length ? 'ok' : 'listen',
                 0
             );
             return actions.length > 0;
-        };
-
-        const runBestAlternative = result => {
-            if (!result || !result.length) return false;
-            for (let k = 0; k < result.length; k++) {
-                const txt = result[k]?.transcript?.trim();
-                if (txt && executeVoiceCommand(txt)) return true;
-            }
-            const first = result[0]?.transcript?.trim();
-            if (first) executeVoiceCommand(first);
-            return false;
         };
 
         const createRecognition = () => {
@@ -7254,25 +7235,25 @@
             rec.lang = 'vi-VN';
             rec.continuous = true;
             rec.interimResults = true;
-            rec.maxAlternatives = 3;
+            rec.maxAlternatives = 2;
 
             rec.onstart = () => {
                 isListening = true;
                 networkRetryCount = 0;
                 toggleBtn.classList.add('listening');
                 toggleBtn.textContent = '🔴 Đang nghe';
-                showToast('Đang lắng nghe (vi-VN)...', 'Ví dụ: "hương gia tuệ", "lắp đặt không phụ", "tháp B2 tầng 12", "xuất pdf", "dừng nghe"', 'listen');
+                showToast('Đang lắng nghe (vi-VN)...', 'Ví dụ: "mở nhà thầu tháp A tầng 12 hôm nay", "xuất pdf", "xoay mặt bằng", "dừng nghe"', 'listen');
             };
 
+            // Giảm độ trễ: chạy lệnh ngay khi kết quả tạm ổn định ~350ms
             const INTERIM_STABLE_MS = 350;
             const execByIndex = new Map();
             let interimTimer = null;
 
-            const runFinalOrRemainder = (idx, result) => {
-                const txt = result[0]?.transcript?.trim() || '';
+            const runFinalOrRemainder = (idx, txt) => {
                 const done = execByIndex.get(idx);
                 execByIndex.delete(idx);
-                if (!done) { runBestAlternative(result); return; }
+                if (!done) { executeVoiceCommand(txt); return; }
                 const nt = norm(txt);
                 if (nt === done || done.startsWith(nt)) return;
                 if (nt.startsWith(done)) {
@@ -7280,18 +7261,17 @@
                     if (rest) executeVoiceCommand(rest);
                     return;
                 }
-                runBestAlternative(result);
+                executeVoiceCommand(txt);
             };
 
             rec.onresult = event => {
                 networkRetryCount = 0;
                 let interim = '', lastInterimIdx = -1, lastInterimTxt = '';
                 for (let i = event.resultIndex; i < event.results.length; i++) {
-                    const res = event.results[i];
-                    const txt = res[0]?.transcript?.trim() || '';
-                    if (res.isFinal) {
+                    const txt = event.results[i][0]?.transcript?.trim() || '';
+                    if (event.results[i].isFinal) {
                         clearTimeout(interimTimer);
-                        if (txt) runFinalOrRemainder(i, res);
+                        if (txt) runFinalOrRemainder(i, txt);
                     } else {
                         interim += txt + ' ';
                         lastInterimIdx = i;
@@ -7371,7 +7351,317 @@
     }
 
     window.addEventListener('load', initForm);
+    // ================= ĐIỀU KHIỂN CỬ CHỈ CAMERA (getUserMedia + Canvas XY/Z) =================
+    (function initGestureControl() {
+        const toggleBtn = document.getElementById('gcToggleBtn');
+        const hud = document.getElementById('gcHud');
+        const cursorEl = document.getElementById('gcCursor');
+        const previewCanvas = document.getElementById('gcPreviewCanvas');
+        const statusEl = document.getElementById('gcStatusText');
+        const depthEl = document.getElementById('gcDepthMetric');
+        const targetEl = document.getElementById('gcTargetMetric');
+        const calibrateBtn = document.getElementById('gcCalibrateBtn');
+        const stopBtn = document.getElementById('gcStopBtn');
+        if (!toggleBtn || !hud || !cursorEl || !previewCanvas) return;
+
+        const procCanvas = document.createElement('canvas');
+        procCanvas.width = 160;
+        procCanvas.height = 120;
+        const procCtx = procCanvas.getContext('2d', { willReadFrequently: true });
+        const prevCtx = previewCanvas.getContext('2d');
+
+        let stream = null;
+        let videoEl = null;
+        let rafId = null;
+        let active = false;
+
+        // Trạng thái con trỏ & lọc EMA
+        let curX = window.innerWidth * 0.5;
+        let curY = window.innerHeight * 0.5;
+        let prevHandX = null;
+        let prevHandY = null;
+        let smoothArea = 0;
+        let baseArea = 0;
+        let lastTapTime = 0;
+        let prevFrameGray = null;
+
+        const SMOOTH_ALPHA = 0.28;
+        const PAN_GAIN_X = 2.6;
+        const PAN_GAIN_Y = 2.2;
+        const TAP_RATIO_THRESHOLD = 1.38;
+        const TAP_COOLDOWN_MS = 950;
+
+        function isSkinYCbCr(r, g, b) {
+            const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+            const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+            return (
+                r > 70 && g > 35 && b > 20 &&
+                (Math.max(r, g, b) - Math.min(r, g, b)) > 12 &&
+                Math.abs(r - g) > 8 && r > g && r > b &&
+                cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173
+            );
+        }
+
+        function getActiveViewportInfo() {
+            const ntbcVp = document.getElementById('ntbcViewport');
+            const dfVp = document.getElementById('dfViewport');
+            const candidates = [
+                { id: 'ntbc', el: ntbcVp, view: (typeof ntbcView !== 'undefined') ? ntbcView : null, draw: (typeof ntbcDrawView === 'function') ? ntbcDrawView : null },
+                { id: 'df', el: dfVp, view: (typeof dfView !== 'undefined') ? dfView : null, draw: (typeof dfDrawView === 'function') ? dfDrawView : null }
+            ].filter(item => item.el && item.view && item.draw && item.el.offsetParent !== null);
+
+            if (!candidates.length) return null;
+            for (const c of candidates) {
+                const rect = c.el.getBoundingClientRect();
+                if (curX >= rect.left && curX <= rect.right && curY >= rect.top && curY <= rect.bottom) {
+                    return c;
+                }
+            }
+            return candidates[0];
+        }
+
+        function applyPanDelta(dx, dy) {
+            const vpInfo = getActiveViewportInfo();
+            if (!vpInfo) {
+                window.scrollBy({ left: -dx, top: -dy, behavior: 'auto' });
+                if (targetEl) targetEl.textContent = 'VP: Trang';
+                return;
+            }
+            const { id, el, view, draw } = vpInfo;
+            const rect = el.getBoundingClientRect();
+            const contentW = (view.w || rect.width) * (view.s || 1);
+            const contentH = (view.h || rect.height) * (view.s || 1);
+            const minTx = Math.min(0, rect.width - contentW - 60);
+            const maxTx = Math.max(0, rect.width - 60);
+            const minTy = Math.min(0, rect.height - contentH - 60);
+            const maxTy = Math.max(0, rect.height - 60);
+
+            // Chiều XY: rê tay sang phải -> dịch chuyển mặt bằng sang phải
+            view.tx = Math.min(maxTx, Math.max(minTx, (view.tx || 0) + dx));
+            view.ty = Math.min(maxTy, Math.max(minTy, (view.ty || 0) + dy));
+            draw();
+            if (targetEl) targetEl.textContent = 'VP: ' + id.toUpperCase();
+        }
+
+        function triggerTapAtCursor() {
+            const now = performance.now();
+            if (now - lastTapTime < TAP_COOLDOWN_MS) return;
+            lastTapTime = now;
+
+            const ripple = document.createElement('div');
+            ripple.className = 'gc-ripple';
+            ripple.style.left = curX + 'px';
+            ripple.style.top = curY + 'px';
+            document.body.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 580);
+
+            cursorEl.classList.add('tapping');
+            setTimeout(() => cursorEl.classList.remove('tapping'), 220);
+
+            cursorEl.style.display = 'none';
+            const target = document.elementFromPoint(curX, curY);
+            cursorEl.style.display = 'block';
+            if (!target) return;
+
+            const opts = { bubbles: true, cancelable: true, clientX: curX, clientY: curY, view: window };
+            target.dispatchEvent(new PointerEvent('pointerdown', Object.assign({ pointerId: 99, pointerType: 'mouse' }, opts)));
+            target.dispatchEvent(new MouseEvent('mousedown', opts));
+            target.dispatchEvent(new MouseEvent('mouseup', opts));
+            target.dispatchEvent(new MouseEvent('click', opts));
+
+            if (statusEl) statusEl.textContent = 'Chạm Z!';
+            if (typeof showToast === 'function') {
+                showToast('🖐️ Cử chỉ bấm/ghim (Z)', 'Đã kích hoạt tại tọa độ con trỏ XY', 'ok', 1200);
+            }
+        }
+
+        function updateCursorDom() {
+            curX = Math.max(4, Math.min(window.innerWidth - 4, curX));
+            curY = Math.max(4, Math.min(window.innerHeight - 4, curY));
+            cursorEl.style.setProperty('--gc-x', curX + 'px');
+            cursorEl.style.setProperty('--gc-y', curY + 'px');
+            cursorEl.style.transform = `translate3d(${curX}px, ${curY}px, 0)`;
+        }
+
+        function processFrame() {
+            if (!active || !videoEl || videoEl.readyState < 2) {
+                if (active) rafId = requestAnimationFrame(processFrame);
+                return;
+            }
+            const w = procCanvas.width;
+            const h = procCanvas.height;
+
+            // Lật gương ngang để rê tay sang phải tương ứng chiều XY sang phải
+            procCtx.save();
+            procCtx.scale(-1, 1);
+            procCtx.drawImage(videoEl, -w, 0, w, h);
+            procCtx.restore();
+
+            const frame = procCtx.getImageData(0, 0, w, h);
+            const data = frame.data;
+
+            let sumX = 0, sumY = 0, count = 0;
+            let minX = w, maxX = 0, minY = h, maxY = 0;
+
+            for (let y = 0; y < h; y += 2) {
+                for (let x = 0; x < w; x += 2) {
+                    const idx = (y * w + x) * 4;
+                    const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                    const gray = (r * 0.299 + g * 0.587 + b * 0.114);
+                    const motion = prevFrameGray ? Math.abs(gray - prevFrameGray[y * w + x]) : 0;
+                    const isSkin = isSkinYCbCr(r, g, b);
+
+                    if (isSkin || motion > 28) {
+                        const weight = isSkin ? 1.2 : 0.7;
+                        sumX += x * weight;
+                        sumY += y * weight;
+                        count += weight;
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                        data[idx] = 56;
+                        data[idx + 1] = 189;
+                        data[idx + 2] = 248;
+                    }
+                }
+            }
+
+            if (!prevFrameGray) prevFrameGray = new Uint8ClampedArray(w * h);
+            for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+                prevFrameGray[p] = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114);
+            }
+
+            prevCtx.putImageData(frame, 0, 0);
+
+            if (count > 120) {
+                const handX = sumX / count;
+                const handY = sumY / count;
+                const boxArea = Math.max(1, (maxX - minX) * (maxY - minY));
+
+                if (prevHandX !== null && prevHandY !== null) {
+                    const dHandX = handX - prevHandX;
+                    const dHandY = handY - prevHandY;
+
+                    curX += dHandX * (window.innerWidth / w) * 1.45;
+                    curY += dHandY * (window.innerHeight / h) * 1.45;
+                    updateCursorDom();
+
+                    if (Math.hypot(dHandX, dHandY) > 1.2) {
+                        applyPanDelta(dHandX * PAN_GAIN_X, dHandY * PAN_GAIN_Y);
+                    }
+                }
+
+                prevHandX = prevHandX === null ? handX : prevHandX + (handX - prevHandX) * SMOOTH_ALPHA;
+                prevHandY = prevHandY === null ? handY : prevHandY + (handY - prevHandY) * SMOOTH_ALPHA;
+
+                smoothArea = smoothArea === 0 ? boxArea : smoothArea + (boxArea - smoothArea) * 0.25;
+                if (baseArea === 0) baseArea = smoothArea;
+                else baseArea += (smoothArea - baseArea) * 0.025;
+
+                const ratio = smoothArea / Math.max(1, baseArea);
+                if (depthEl) depthEl.textContent = 'Z: ' + ratio.toFixed(2) + 'x';
+                if (statusEl) statusEl.textContent = 'Đang theo dõi';
+
+                prevCtx.strokeStyle = ratio >= TAP_RATIO_THRESHOLD ? '#22c55e' : '#38bdf8';
+                prevCtx.lineWidth = 2;
+                prevCtx.strokeRect(minX, minY, Math.max(4, maxX - minX), Math.max(4, maxY - minY));
+
+                if (ratio >= TAP_RATIO_THRESHOLD) {
+                    baseArea = smoothArea;
+                    triggerTapAtCursor();
+                }
+            } else {
+                prevHandX = null;
+                prevHandY = null;
+                if (statusEl) statusEl.textContent = 'Đưa tay vào khung';
+            }
+
+            rafId = requestAnimationFrame(processFrame);
+        }
+
+        async function startGesture() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                alert('Trình duyệt không hỗ trợ camera (getUserMedia). Hãy mở qua HTTPS hoặc localhost.');
+                return;
+            }
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } },
+                    audio: false
+                });
+                videoEl = document.createElement('video');
+                videoEl.playsInline = true;
+                videoEl.muted = true;
+                videoEl.srcObject = stream;
+                await videoEl.play();
+
+                active = true;
+                baseArea = 0;
+                smoothArea = 0;
+                prevHandX = null;
+                prevHandY = null;
+                prevFrameGray = null;
+
+                toggleBtn.classList.add('active');
+                hud.classList.add('visible');
+                cursorEl.style.display = 'block';
+                updateCursorDom();
+                if (statusEl) statusEl.textContent = 'Đang chạy';
+                rafId = requestAnimationFrame(processFrame);
+            } catch (err) {
+                alert('Không bật được camera cử chỉ: ' + (err && err.message ? err.message : err));
+            }
+        }
+
+        function stopGesture() {
+            active = false;
+            if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+            if (stream) {
+                stream.getTracks().forEach(t => t.stop());
+                stream = null;
+            }
+            if (videoEl) { videoEl.srcObject = null; videoEl = null; }
+            toggleBtn.classList.remove('active');
+            hud.classList.remove('visible');
+            cursorEl.style.display = 'none';
+            if (statusEl) statusEl.textContent = 'Đã tắt';
+        }
+
+        toggleBtn.addEventListener('click', () => {
+            if (active) stopGesture();
+            else startGesture();
+        });
+        calibrateBtn?.addEventListener('click', () => {
+            baseArea = smoothArea || 0;
+            lastTapTime = 0;
+            if (statusEl) statusEl.textContent = 'Đã chuẩn Z';
+        });
+        stopBtn?.addEventListener('click', stopGesture);
+        window.addEventListener('beforeunload', stopGesture);
+    })();
+
 </script>
+
+
+<div id="gcCursor" aria-hidden="true"></div>
+<div id="gcHud" role="region" aria-label="Điều khiển cử chỉ camera">
+    <div class="gc-hud-head">
+        <span>🖐️ Camera XY+Z</span>
+        <span id="gcStatusText">Sẵn sàng</span>
+    </div>
+    <div class="gc-hud-canvas-wrap">
+        <canvas id="gcPreviewCanvas" width="160" height="120"></canvas>
+    </div>
+    <div class="gc-hud-meta">
+        <span id="gcDepthMetric">Z: 1.00x</span>
+        <span id="gcTargetMetric">VP: Tự động</span>
+    </div>
+    <div class="gc-hud-controls">
+        <button type="button" id="gcCalibrateBtn" class="gc-hud-btn">🎯 Chuẩn Z</button>
+        <button type="button" id="gcStopBtn" class="gc-hud-btn">⏹ Tắt</button>
+    </div>
+</div>
 
 </body>
 </html>
